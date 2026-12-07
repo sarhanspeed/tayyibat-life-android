@@ -92,7 +92,17 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
         web.getSettings().setAllowContentAccess(true);
         web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.getSettings().setGeolocationEnabled(true);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view,android.webkit.WebResourceRequest request){
+                Uri uri=request.getUrl();
+                if(uri!=null&&"file".equals(uri.getScheme())&&"android_asset".equals(uri.getHost()))return false;
+                if(uri!=null){try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(Exception ignored){}}
+                return true;
+            }
+        });
+        web.getSettings().setAllowFileAccessFromFileURLs(false);
+        web.getSettings().setAllowUniversalAccessFromFileURLs(false);
+        web.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
                 callback.invoke(origin,hasLocationPermission(),false);
