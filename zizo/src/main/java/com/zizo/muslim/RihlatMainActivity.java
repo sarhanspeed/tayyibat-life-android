@@ -48,6 +48,9 @@ import java.io.ByteArrayOutputStream;
 import java.util.Locale;
 
 public class RihlatMainActivity extends Activity implements SensorEventListener {
+    private static java.lang.ref.WeakReference<RihlatMainActivity> current=new java.lang.ref.WeakReference<>(null);
+    public static void notifyAudio(String state){RihlatMainActivity activity=current.get();if(activity!=null)activity.js("window.onNativeAudio("+jsonString(state)+")");}
+
     private static final int LOCATION_PERMISSION = 101, NOTIFICATION_PERMISSION = 102;
     private WebView web;
     private LocationManager locations;
@@ -63,6 +66,7 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
     @SuppressLint("SetJavaScriptEnabled")
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        current=new java.lang.ref.WeakReference<>(this);
         getWindow().setStatusBarColor(Color.rgb(6,54,46));
         getWindow().setNavigationBarColor(Color.rgb(255,253,248));
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -197,7 +201,7 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
                 intent.setAction(RecitationService.ACTION_PLAY);
                 intent.putExtra("url",url);
                 intent.putExtra("title",reciter+" • "+surah);
-                try{startForegroundService(intent);}catch(Exception e){js("window.onNativeAudio('error')");}
+                try{if(Build.VERSION.SDK_INT>=26)startForegroundService(intent);else startService(intent);}catch(Exception e){js("window.onNativeAudio('error')");}
             });
         }
         @JavascriptInterface public void pauseRecitation(){
@@ -211,7 +215,7 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
                 Intent i=new Intent(RihlatMainActivity.this,AdhanService.class);
                 i.setAction(AdhanService.ACTION_PLAY);
                 i.putExtra("prayer","تجربة الأذان");
-                try{startForegroundService(i);}catch(Exception e){js("window.onAlarmStatus("+jsonString("تعذر تشغيل تجربة الأذان")+")");}
+                try{if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}catch(Exception e){js("window.onAlarmStatus("+jsonString("تعذر تشغيل تجربة الأذان")+")");}
             });
         }
         @JavascriptInterface public void testTone(){
@@ -287,6 +291,7 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
     @Override protected void onDestroy(){
         if(locations!=null&&locationListener!=null)try{locations.removeUpdates(locationListener);}catch(Exception ignored){}
         if(web!=null){web.destroy();web=null;}
+        current.clear();
         super.onDestroy();
     }
 }
