@@ -35,9 +35,22 @@ public class AdhanService extends Service {
         try{
             player=new MediaPlayer();
             player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
-            android.content.res.AssetFileDescriptor audio=getResources().openRawResourceFd(R.raw.adhan);
-            player.setDataSource(audio.getFileDescriptor(),audio.getStartOffset(),audio.getLength());
-            audio.close();
+            String source=getSharedPreferences("rihlat_audio",MODE_PRIVATE).getString("adhan_source","adhan");
+            String soundUri=getSharedPreferences("rihlat_audio",MODE_PRIVATE).getString("adhan_uri",null);
+            boolean custom="custom".equals(source)&&soundUri!=null&&soundUri.startsWith("content://");
+            if(custom){
+                try {
+                    player.setDataSource(this,android.net.Uri.parse(soundUri));
+                }catch(Exception e){
+                    android.content.res.AssetFileDescriptor audio=getResources().openRawResourceFd(R.raw.adhan);
+                    player.setDataSource(audio.getFileDescriptor(),audio.getStartOffset(),audio.getLength());
+                    audio.close();
+                }
+            }else{
+                android.content.res.AssetFileDescriptor audio=getResources().openRawResourceFd(R.raw.adhan);
+                player.setDataSource(audio.getFileDescriptor(),audio.getStartOffset(),audio.getLength());
+                audio.close();
+            }
             player.prepare();
             player.setOnCompletionListener(p->stopSelf());
             player.setOnErrorListener((p,what,extra)->{stopSelf();return true;});
