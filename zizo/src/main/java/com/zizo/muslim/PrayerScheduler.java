@@ -55,6 +55,7 @@ public class PrayerScheduler {
     static String schedule(Context ctx,JSONObject payload){
         AlarmManager alarm=(AlarmManager)ctx.getSystemService(Context.ALARM_SERVICE);
         createChannels(ctx);
+        PrayerRefreshReceiver.plan(ctx);
         boolean enabled=payload.optBoolean("enabled",true);
         JSONObject today=payload.optJSONObject("times"),tomorrow=payload.optJSONObject("tomorrow"),modes=payload.optJSONObject("modes");
         int scheduled=0;
