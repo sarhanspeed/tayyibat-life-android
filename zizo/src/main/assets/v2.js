@@ -28,7 +28,21 @@ text("prayedTotal",Object.values(done).filter(Boolean).length+" من 5");tickCou
 function togglePrayer(key,value){const d=getDone();d[key]=value===undefined?!d[key]:!!value;persist();renderPrayers();toast(d[key]?"تم تسجيل الصلاة ✅":"تم إلغاء علامة الصلاة")}
 function tickCountdown(){if(!S.prayers)return;let next=null,n="",t=null;const now=new Date();for(let i=0;i<keys.length;i++){const x=atLocal(S.prayers[keys[i]],0);if(x&&x>now){next=x;n=names[i];t=keys[i];break}}
 if(!next&&S.tomorrow){next=atLocal(S.tomorrow.Fajr,1);n="الفجر";t="Fajr"}if(!next){next=atLocal(S.prayers.Fajr,1);n="الفجر";t="Fajr"}if(!next)return;let sec=Math.max(0,Math.floor((next-now)/1000));text("countdown",pad(Math.floor(sec/3600))+":"+pad(Math.floor(sec/60)%60)+":"+pad(sec%60));text("nextPrayer",n);text("nextNote","الوقت القادم • "+timeText(t==="Fajr"&&S.tomorrow&&next.getDate()!==now.getDate()?S.tomorrow.Fajr:S.prayers[t]));document.querySelectorAll(".prayer").forEach(el=>el.classList.toggle("today",el.dataset.prayer===t));}
-async function fetchJson(url){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);try{const r=await fetch(url,{signal:controller.signal,cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(timer)}}
+const networkRequests={};let networkSeq=1;
+window.__nativeNetworkResponse=function(id,ok,data){const p=networkRequests[id];if(!p)return;delete networkRequests[id];clearTimeout(p.timer);if(!ok){p.reject(Error(String(data)));return}try{p.resolve(JSON.parse(data))}catch(e){p.reject(e)}};
+async function fetchJson(url){
+ if(native()&&typeof NativeAndroid.httpGet==="function"){
+  return new Promise((resolve,reject)=>{
+   const id=networkSeq++;
+   const timer=setTimeout(()=>{delete networkRequests[id];reject(Error("انتهت مهلة الاتصال"))},26000);
+   networkRequests[id]={resolve,reject,timer};
+   try{NativeAndroid.httpGet(id,url)}catch(e){clearTimeout(timer);delete networkRequests[id];reject(e)}
+  });
+ }
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);
+ try{const r=await fetch(url,{signal:controller.signal,cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}
+ finally{clearTimeout(timer)}
+}
 function sendSchedule(){if(!S.prayers)return;const modes={};names.forEach((n,i)=>modes[keys[i]]=$("mode"+keys[i])?.value||"adhan");const payload={date:dateKey(),lat:S.lat,lon:S.lon,method:S.method,city:S.city,enabled:$("alertsEnabled").checked,modes,times:S.prayers,tomorrow:S.tomorrow||S.prayers,done:getDone()};callNative("schedulePrayerAlarms",JSON.stringify(payload));}
 async function fetchTimings(){text("nextPrayer","جارٍ التحديث...");try{let data=await fetchJson("https://api.aladhan.com/v1/timings/"+dateKey().split("-").reverse().join("-")+"?latitude="+S.lat+"&longitude="+S.lon+"&method="+S.method);S.prayers=data.data.timings;let t=new Date(Date.now()+86400000);let next=await fetchJson("https://api.aladhan.com/v1/timings/"+pad(t.getDate())+"-"+pad(t.getMonth()+1)+"-"+t.getFullYear()+"?latitude="+S.lat+"&longitude="+S.lon+"&method="+S.method);S.tomorrow=next.data.timings;text("prayerDate","اليوم • "+S.city);renderPrayers();sendSchedule();}catch(e){text("nextPrayer","تعذر جلب المواقيت");text("nextNote","تحقق من اتصال الإنترنت");text("countdown","--:--:--");toast("المواقيت تحتاج اتصالًا بالإنترنت، أو افتح الإعدادات لاختيار المدينة")}}
 function requestLocation(){S.locateRequested=true;text("locationState","جارٍ طلب إذن الموقع وتحديد الإحداثيات...");if(callNative("requestLocation"))return;if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>window.onNativeLocation(p.coords.latitude,p.coords.longitude,p.coords.accuracy),e=>window.onNativeLocationError(e.message),{enableHighAccuracy:true,timeout:25000,maximumAge:0})}else window.onNativeLocationError("جهازك لا يدعم تحديد الموقع")}
