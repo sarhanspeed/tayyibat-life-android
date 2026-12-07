@@ -10,6 +10,7 @@ public class BootReceiver extends BroadcastReceiver {
                 Intent.ACTION_TIME_CHANGED.equals(intent.getAction()) ||
                 Intent.ACTION_TIMEZONE_CHANGED.equals(intent.getAction())){
             PrayerScheduler.restore(context);
+            context.sendBroadcast(new Intent(context,PrayerRefreshReceiver.class).setAction("com.zizo.muslim.REFRESH_DAILY"));
         }
     }
 }
