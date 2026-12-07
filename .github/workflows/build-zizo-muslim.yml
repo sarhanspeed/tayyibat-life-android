@@ -76,4 +76,6 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f distribution/ZIZO_Muslim.apk
           git commit -m "Publish ZIZO Muslim installable APK" || exit 0
+          git fetch origin zizo-muslim-webview-build
+          git rebase origin/zizo-muslim-webview-build
           git push origin "HEAD:refs/heads/zizo-muslim-webview-build"
