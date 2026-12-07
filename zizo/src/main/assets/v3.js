@@ -338,7 +338,7 @@ case"repeatSelectedAyah":playVerse(true);break;
 case"playWholeSurah":playContinuous();break;
 case"favoriteAyah":favoriteAyah();break;
 case"showFavorites":showFavorites();break;
-case"startTasmi":if(!V3.selectedAyah)toast("اختر آية للتسميع");else if(!callNative("startMemorization",V3.selectedAyah.number,String(V3.selectedAyah.text)))window.onTasmiResult("unsupported","");break;
+case"startTasmi":if(!V3.selectedAyah)toast("اختر آية للتسميع");else if(!callNative("startMemorization",V3.selectedAyah.number,String(V3.selectedAyah.text),$("allowOnlineRecognition").checked))window.onTasmiResult("unsupported","");break;
 case"stopTasmi":callNative("cancelMemorization");text("tasmiResult","تم إيقاف التسميع.");break;
 case"addPhrase":{const p=$("customPhrase").value.trim();if(p.length<3||p.length>100){toast("اكتب ذكرًا من 3 إلى 100 حرف");break}if(!V3.customPhrases.includes(p))V3.customPhrases.push(p);store("customPhrases",V3.customPhrases);S.phrase=p;persist();$("customPhrase").value="";renderTasbih();toast("تم إضافة الذكر");break}
 case"chooseAdhan":if(!callNative("chooseAdhanSound"))toast("اختيار الصوت متاح داخل تطبيق أندرويد");break;
@@ -369,7 +369,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.id==="surahSelect")
 if(t.id==="juzSelect"){loadPage(juzPages[Math.max(0,Number(t.value)-1)])}
 if(t.id==="favoritesOnly")renderReciters();
 if(t.id==="adhkarCategory")renderAdhkar();
-if(t.id==="adhanSource"){callNative("saveAdhanSource",t.value);sendSchedule()}
+if(t.id==="adhanSource"){store("adhanSource",t.value);callNative("saveAdhanSource",t.value);sendSchedule()}
 });
 $("audioSeek").addEventListener("change",e=>{if(V3.audioDuration>0)callNative("seekRecitation",Math.round(Number(e.target.value)))});
 $("audioSeek").addEventListener("input",e=>text("audioPosition",prettyMs(e.target.value)));
