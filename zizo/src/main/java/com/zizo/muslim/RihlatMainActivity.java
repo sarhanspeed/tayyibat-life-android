@@ -47,7 +47,7 @@ import java.nio.charset.StandardCharsets;
 import java.io.ByteArrayOutputStream;
 import java.util.Locale;
 
-public class RihlatMainActivity extends Activity implements SensorEventListener {
+public class RihlatMainActivity extends Activity {
     private static java.lang.ref.WeakReference<RihlatMainActivity> current=new java.lang.ref.WeakReference<>(null);
     public static void notifyAudio(String state){RihlatMainActivity activity=current.get();if(activity!=null)activity.js("window.onNativeAudio("+jsonString(state)+")");}
     public static void notifyAudioProgress(int pos,int duration){RihlatMainActivity a=current.get();if(a!=null)a.js("window.onNativeAudioProgress("+pos+","+duration+")");}
