@@ -6,70 +6,149 @@ import android.app.NotificationManager;
 import android.app.NotificationChannel;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.Context;
 import android.media.MediaPlayer;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.Handler;
+import android.os.Looper;
 
 public class RecitationService extends Service {
     public static final String ACTION_PLAY="com.zizo.muslim.RECITATION_PLAY";
     public static final String ACTION_PAUSE="com.zizo.muslim.RECITATION_PAUSE";
     public static final String ACTION_STOP="com.zizo.muslim.RECITATION_STOP";
-    private static final String CH="recitation_playback_v2";
-    private static final int ID=5201;
+    public static final String ACTION_SEEK="com.zizo.muslim.RECITATION_SEEK";
+    public static final String ACTION_REPEAT="com.zizo.muslim.RECITATION_REPEAT";
+    private static final String CHANNEL="recitation_playback_v3";
+    private static final int NOTIFICATION_ID=5201;
     private MediaPlayer player;
-    private String lastTitle="تلاوة القرآن الكريم";
-    private boolean starting=false;
+    private final Handler handler=new Handler(Looper.getMainLooper());
+    private AudioManager audioManager;
+    private AudioManager.OnAudioFocusChangeListener focusListener;
+    private AudioManager.AudioFocusRequest focusRequest;
+    private String title="القرآن الكريم";
+    private String activeUrl=null;
+    private boolean prepared=false,loop=false,foreground=false;
+    private int generation=0;
 
-    public static void createChannel(android.content.Context context){
-        if(Build.VERSION.SDK_INT>=26){
-            NotificationChannel channel=new NotificationChannel(CH,"تشغيل التلاوات",NotificationManager.IMPORTANCE_LOW);
-            channel.setSound(null,null);
-            ((NotificationManager)context.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(channel);
+    private final Runnable updater=new Runnable(){
+        @Override public void run(){
+            if(player!=null&&prepared) {
+                try { RihlatMainActivity.notifyAudioProgress(player.getCurrentPosition(),Math.max(0,player.getDuration())); }
+                catch(Exception ignored){}
+            }
+            if(player!=null)handler.postDelayed(this,650);
         }
+    };
+    @Override public void onCreate(){
+        super.onCreate();createChannel(this);
+        audioManager=(AudioManager)getSystemService(AUDIO_SERVICE);
+        focusListener=focus->{
+            if(focus==AudioManager.AUDIOFOCUS_LOSS||focus==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT){
+                if(player!=null&&prepared&&player.isPlaying()){player.pause();RihlatMainActivity.notifyAudio("paused");updateNotification("متوقف مؤقتًا");}
+            }
+        };
     }
-    @Override public void onCreate(){super.onCreate();createChannel(this);}
+    public static void createChannel(Context ctx){
+        if(Build.VERSION.SDK_INT<26)return;
+        NotificationManager manager=(NotificationManager)ctx.getSystemService(NOTIFICATION_SERVICE);
+        NotificationChannel channel=new NotificationChannel(CHANNEL,"تشغيل القرآن في الخلفية",NotificationManager.IMPORTANCE_LOW);
+        channel.setSound(null,null);manager.createNotificationChannel(channel);
+    }
+    private boolean requestFocus(){
+        if(audioManager==null)return true;
+        if(Build.VERSION.SDK_INT>=26){
+            AudioAttributes aa=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+            focusRequest=new AudioManager.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(aa)
+                .setOnAudioFocusChangeListener(focusListener).setWillPauseWhenDucked(true).build();
+            return audioManager.requestAudioFocus(focusRequest)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        }
+        return audioManager.requestAudioFocus(focusListener,AudioManager.STREAM_MUSIC,AudioManager.AUDIOFOCUS_GAIN)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+    }
+    private void abandonFocus(){
+        if(audioManager==null)return;
+        if(Build.VERSION.SDK_INT>=26){if(focusRequest!=null)audioManager.abandonAudioFocusRequest(focusRequest);}
+        else audioManager.abandonAudioFocus(focusListener);
+    }
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         if(intent==null)return START_NOT_STICKY;
-        String action=intent.getAction();
-        if(ACTION_STOP.equals(action)){stopPlayer();stopSelf();notifyWeb("stopped");return START_NOT_STICKY;}
-        if(ACTION_PAUSE.equals(action)){if(player!=null){try{if(player.isPlaying())player.pause();}catch(Exception ignored){}}notifyWeb("paused");return START_NOT_STICKY;}
+        final String action=intent.getAction();
+        if(ACTION_STOP.equals(action)){RihlatMainActivity.notifyAudio("stopped");stopSelf();return START_NOT_STICKY;}
+        if(ACTION_REPEAT.equals(action)){loop=intent.getBooleanExtra("repeat",false);if(player!=null)player.setLooping(loop);return START_STICKY;}
+        if(ACTION_SEEK.equals(action)){
+            int pos=intent.getIntExtra("position",0);
+            if(player!=null&&prepared){try{player.seekTo(Math.max(0,Math.min(pos,player.getDuration())));}catch(Exception ignored){}}
+            return START_STICKY;
+        }
+        if(ACTION_PAUSE.equals(action)){
+            if(player!=null&&prepared&&player.isPlaying()){player.pause();updateNotification("متوقف مؤقتًا");RihlatMainActivity.notifyAudio("paused");}
+            return START_STICKY;
+        }
         if(!ACTION_PLAY.equals(action))return START_NOT_STICKY;
         final String url=intent.getStringExtra("url");
-        lastTitle=intent.getStringExtra("title")==null?"تلاوة القرآن الكريم":intent.getStringExtra("title");
-        if(url==null||!url.startsWith("https://")){notifyWeb("error");stopSelf();return START_NOT_STICKY;}
-        startForeground(ID,buildNotification("جارٍ تحضير التلاوة"));
-        stopPlayer();
+        if(url==null||!url.startsWith("https://")||url.length()>1024){RihlatMainActivity.notifyAudio("error");stopSelf();return START_NOT_STICKY;}
+        title=intent.getStringExtra("title")==null?"تلاوة القرآن الكريم":intent.getStringExtra("title");
+        loop=intent.getBooleanExtra("repeat",false);
+        if(url.equals(activeUrl)&&player!=null&&prepared){
+            player.setLooping(loop);
+            if(requestFocus()){player.start();updateNotification("تعمل الآن");RihlatMainActivity.notifyAudio("playing");}
+            return START_STICKY;
+        }
+        if(!foreground){startForeground(NOTIFICATION_ID,notification("جارٍ التحميل"));foreground=true;}
+        releasePlayer();
+        activeUrl=url;
+        final int gen=++generation;
         try{
             player=new MediaPlayer();
-            player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            player.setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
             player.setDataSource(url);
-            starting=true;
-            player.setOnPreparedListener(p->{starting=false;p.start();updateNotification("التلاوة تعمل");notifyWeb("playing");});
-            player.setOnCompletionListener(p->{notifyWeb("ended");stopPlayer();stopSelf();});
-            player.setOnErrorListener((p,what,extra)->{notifyWeb("error");stopPlayer();stopSelf();return true;});
+            player.setLooping(loop);
+            player.setOnPreparedListener(p->{
+                if(p!=player||gen!=generation)return;
+                prepared=true;
+                if(requestFocus()){p.start();updateNotification("تعمل الآن");RihlatMainActivity.notifyAudio("playing");}
+                else {updateNotification("الصوت مستخدم من تطبيق آخر");RihlatMainActivity.notifyAudio("paused");}
+            });
+            player.setOnCompletionListener(p->{
+                if(p==player&&gen==generation){RihlatMainActivity.notifyAudio("ended");stopSelf();}
+            });
+            player.setOnErrorListener((p,what,extra)->{
+                if(p==player&&gen==generation){RihlatMainActivity.notifyAudio("error");stopSelf();}
+                return true;
+            });
             player.prepareAsync();
-        }catch(Exception e){notifyWeb("error");stopPlayer();stopSelf();}
-        return START_NOT_STICKY;
+            handler.removeCallbacks(updater);handler.post(updater);
+        }catch(Exception e){RihlatMainActivity.notifyAudio("error");stopSelf();}
+        return START_STICKY;
     }
-    private void notifyWeb(String state){RihlatMainActivity.notifyAudio(state);}
-    private Notification buildNotification(String status){
-        Intent i=new Intent(this,RihlatMainActivity.class);
-        PendingIntent open=PendingIntent.getActivity(this,5201,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    private Notification notification(String description){
+        Intent go=new Intent(this,RihlatMainActivity.class);
+        PendingIntent open=PendingIntent.getActivity(this,5201,go,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Intent stop=new Intent(this,RecitationService.class);stop.setAction(ACTION_STOP);
-        PendingIntent stopPI=PendingIntent.getService(this,5202,stop,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CH):new Notification.Builder(this);
-        return b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("رحلة المسلم • "+lastTitle)
-            .setContentText(status).setContentIntent(open).setOngoing(true).setCategory(Notification.CATEGORY_TRANSPORT)
-            .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_pause,"إيقاف",stopPI).build()).build();
+        PendingIntent stopAction=PendingIntent.getService(this,5202,stop,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        Intent pause=new Intent(this,RecitationService.class);pause.setAction(ACTION_PAUSE);
+        PendingIntent pauseAction=PendingIntent.getService(this,5203,pause,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);
+        return b.setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle("رحلة المسلم • "+title).setContentText(description)
+            .setContentIntent(open).setOngoing(true).setCategory(Notification.CATEGORY_TRANSPORT)
+            .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_pause,"إيقاف مؤقت",pauseAction).build())
+            .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"إنهاء",stopAction).build())
+            .build();
     }
-    private void updateNotification(String status){
-        ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(ID,buildNotification(status));
+    private void updateNotification(String message){
+        ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION_ID,notification(message));
     }
-    private void stopPlayer(){
+    private void releasePlayer(){
+        handler.removeCallbacks(updater);prepared=false;
         if(player!=null){try{player.reset();player.release();}catch(Exception ignored){}player=null;}
-        starting=false;
+        activeUrl=null;
     }
-    @Override public void onDestroy(){stopPlayer();super.onDestroy();}
+    @Override public void onDestroy(){
+        releasePlayer();abandonFocus();foreground=false;super.onDestroy();
+    }
     @Override public IBinder onBind(Intent intent){return null;}
 }
