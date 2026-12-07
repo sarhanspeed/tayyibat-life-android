@@ -3,7 +3,7 @@ android {
     namespace 'com.zizo.muslim'
     compileSdk 36
     defaultConfig {
-        applicationId 'com.zizo.rihlat'
+        applicationId 'com.zizo.rihlat.v3'
         minSdk 24
         targetSdk 35
         versionCode 3
