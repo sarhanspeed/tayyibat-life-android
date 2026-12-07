@@ -33,9 +33,12 @@ public class AdhanService extends Service {
         startForeground(ID,makeNotification(prayer));
         if(player!=null){player.release();player=null;}
         try{
-            player=MediaPlayer.create(this,R.raw.adhan);
-            if(player==null)throw new RuntimeException("Adhan audio unavailable");
+            player=new MediaPlayer();
             player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            android.content.res.AssetFileDescriptor audio=getResources().openRawResourceFd(R.raw.adhan);
+            player.setDataSource(audio.getFileDescriptor(),audio.getStartOffset(),audio.getLength());
+            audio.close();
+            player.prepare();
             player.setOnCompletionListener(p->stopSelf());
             player.setOnErrorListener((p,what,extra)->{stopSelf();return true;});
             player.start();
