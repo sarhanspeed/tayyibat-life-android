@@ -54,6 +54,7 @@ public class RihlatMainActivity extends Activity {
 
     private static final int LOCATION_PERMISSION = 101, NOTIFICATION_PERMISSION = 102, MICROPHONE_PERMISSION=103, CHOOSE_ADHAN=141, IMPORT_BACKUP=142;
     private QiblaSensorEngine compass;
+    private boolean compassEnabled=false;
     private SpeechReviewEngine speech;
     private boolean pendingOnlineRecognition=false;
     private WebView web;
@@ -82,6 +83,9 @@ public class RihlatMainActivity extends Activity {
         compass=new QiblaSensorEngine(this,new QiblaSensorEngine.Listener(){
             @Override public void onHeading(double degrees){js(String.format(Locale.US,"window.onNativeHeading(%.2f)",degrees));}
             @Override public void onCalibration(String quality){js("window.onNativeSensorAccuracy("+jsonString(quality)+")");}
+            @Override public void onStatus(String code,String details){
+                js("window.onNativeCompassDiagnostics("+jsonString(code)+","+jsonString(details)+")");
+            }
         });
         speech=new SpeechReviewEngine(this,(status,transcript)->js("window.onTasmiResult("+jsonString(status)+","+jsonString(transcript)+")"));
         web=new WebView(this);
@@ -194,6 +198,21 @@ public class RihlatMainActivity extends Activity {
     }
 
     public class NativeBridge{
+        @JavascriptInterface public void setCompassEnabled(boolean enable){
+            runOnUiThread(()->{
+                compassEnabled=enable;
+                if(compass!=null){
+                    if(enable)compass.start();
+                    else compass.stop();
+                }
+            });
+        }
+        @JavascriptInterface public void restartCompass(){
+            runOnUiThread(()->{
+                compassEnabled=true;
+                if(compass!=null)compass.restart();
+            });
+        }
         @JavascriptInterface public void requestLocation(){runOnUiThread(()->requestGPS());}
         @JavascriptInterface public void requestLocationSilently(){/* permission only when user explicitly requests location */}
         @JavascriptInterface public void openMaps(double lat,double lon) {
@@ -356,7 +375,7 @@ public class RihlatMainActivity extends Activity {
     }
     @Override protected void onResume(){
         super.onResume();
-        if(compass!=null)compass.start();
+        if(compass!=null&&compassEnabled)compass.start();
         if(web!=null)web.onResume();
         if(PrayerScheduler.hasSavedSchedule(this))PrayerScheduler.restore(this);
     }
