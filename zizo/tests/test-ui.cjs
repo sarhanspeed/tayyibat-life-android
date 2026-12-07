@@ -1,0 +1,27 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const base=path.join(__dirname,"../src/main/assets");
+const html=fs.readFileSync(path.join(base,"v3.html"),"utf8");
+const js=fs.readFileSync(path.join(base,"v3.js"),"utf8");
+const score=require(path.join(base,"tasmi-score.js"));
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
+assert.equal(new Set(ids).size,ids.length,"Duplicated HTML id");
+const actions=[...new Set([...html.matchAll(/\bdata-action="([^"]+)"/g)].map(x=>x[1]))];
+for(const action of actions)assert(js.includes('case"'+action+'"'),"Handler missing: "+action);
+for(const id of [...new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map(x=>x[1]))])
+ assert(ids.includes(id),"Missing HTML element: "+id);
+assert(html.includes('src="tasmi-score.js"'));
+assert(html.includes('src="v3.js"'));
+assert(js.includes("window.onNativeAudioProgress"));
+assert(js.includes("window.onNativeHeading"));
+assert(js.includes("window.onTasmiResult"));
+assert(js.includes("https://cdn.islamic.network/quran/audio/128/"));
+const exact=score.compare("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ","بسم الله الرحمن الرحيم");
+assert.equal(exact.score,100);
+const missed=score.compare("بسم الله الرحمن الرحيم","بسم الله الرحيم");
+assert.equal(missed.match,3);
+assert.equal(missed.missing.length,1);
+const extra=score.compare("سبحان الله","سبحان الله الكريم");
+assert.equal(extra.extra.length,1);
+console.log("V3 checks PASS: DOM IDs, actions, Quran audio modes, phonetic text normalizer");
