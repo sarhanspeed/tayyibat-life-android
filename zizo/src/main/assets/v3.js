@@ -27,6 +27,20 @@ function prettyMs(ms){ms=Math.max(0,Math.floor((Number(ms)||0)/1000));return pad
 function v3Font(){document.documentElement.style.setProperty("--appfont",(14*V3.fontScale/100).toFixed(1)+"px");$("appFontSize").textContent=V3.fontScale+"%"}
 function textAyahInfo(){const a=V3.selectedAyah;if(!a)return;text("selectedAyahTitle",headingSura(a.surah.number)+" • آية "+a.numberInSurah);text("selectedAyahText",a.text);document.querySelectorAll(".ayah-chip.active").forEach(el=>el.classList.remove("active"));document.querySelector('[data-ayah-global="'+a.number+'"]')?.classList.add("active")}
 
+
+const QuranIndex=window.RihlatQuranReader?.createIndex(window.RihlatQuranDB) || null;
+function quranFromDevice(type,id) {
+ if(!QuranIndex)return null;
+ const ayahs=type==="page"?QuranIndex.page(id):QuranIndex.surah(id);
+ return ayahs && ayahs.length ? ayahs : null;
+}
+function showQuranAvailability() {
+ const box=$("readerAvailability");
+ box.textContent=QuranIndex&&QuranIndex.verseCount===6236
+  ?"✅ المصحف العثماني كامل (114 سورة، 604 صفحة)، محفوظ داخل التطبيق ويعمل بلا إنترنت."
+  :"⚠️ نسخة المصحف المحلية غير موجودة؛ سيحاول التطبيق جلب الآيات بالإنترنت.";
+}
+
 const toasts=[];let toastTimeout=0,audioUrl=null,audioPlayer=$("browserAudio"),readerSeq=0,reciterTimeout=0;
 function toast(m){$("toast").textContent=m;$("toast").classList.add("show");clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$("toast").classList.remove("show"),3400);}
 function text(id,v){$(id).textContent=v;}
@@ -37,7 +51,7 @@ function getDone(){let today=dateKey();if(S.prayerDone.date!==today)S.prayerDone
 function pad(n){return String(n).padStart(2,"0")}
 function timeText(v){const x=/^(\d+):(\d+)/.exec(v||"");return x?pad(+x[1])+":"+pad(+x[2]):"--:--"}
 function atLocal(t,addDays){const m=/^(\d+):(\d+)/.exec(t||"");if(!m)return null;const d=new Date();d.setHours(+m[1],+m[2],0,0);if(addDays)d.setDate(d.getDate()+addDays);return d}
-function view(name){S.mode=name;document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.dataset.view===name));document.querySelectorAll("nav button").forEach(el=>el.classList.toggle("active",el.dataset.go===name));window.scrollTo(0,0);if(name==="quran"&&!$("quranContent").dataset.loaded)loadPage(V3.page);if(name==="reciters"&&!S.reciters.length)loadReciters();if(name==="qibla")drawCompass();if(name==="prayers"){renderPrayers();renderModes()}if(name==="adhkar")renderAdhkar();}
+function view(name){S.mode=name;document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.dataset.view===name));document.querySelectorAll("nav button").forEach(el=>el.classList.toggle("active",el.dataset.go===name));window.scrollTo(0,0);if(name==="quran"&&!$("quranContent").dataset.loaded)loadPage(V3.page);if(name==="reciters"&&!S.reciters.length)loadReciters();if(name==="qibla"){drawCompass();if(native())callNative("setCompassEnabled",true)}else if(native())callNative("setCompassEnabled",false);if(name==="prayers"){renderPrayers();renderModes()}if(name==="adhkar")renderAdhkar();}
 function setSuras(){juzPages.forEach((v,i)=>{const opt=document.createElement("option");opt.value=i+1;opt.textContent="الجزء "+(i+1);$("juzSelect").appendChild(opt)});["surahSelect","audioSurah"].forEach(id=>{const select=$(id);select.textContent="";S.surahs.forEach(s=>{let option=document.createElement("option");option.value=s.id;option.textContent=s.name;select.appendChild(option)})});$("surahSelect").value=S.suraId;$("audioSurah").value=S.suraId}
 function headingSura(id){return S.surahs[id-1]?.name||"سورة"}
 function renderDate(){text("dateText",new Date().toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"}));text("cityText",S.city);text("locationState","الموقع الحالي: "+S.city)}
@@ -83,7 +97,8 @@ function drawCompass(){
  else drawAngle+=((target-drawAngle+540)%360)-180;
  $("needle").style.transition="transform 95ms linear";
  $("needle").style.transform="translate(-50%,-50%) rotate("+drawAngle+"deg)";
- text("compassStatus",smoothHeading===null?"لا توجد قراءة اتجاه بعد، افحص وجود حساس المغناطيسية.":"اتجاه الهاتف "+Math.round((smoothHeading+360)%360)+"° — وجّه أعلى الهاتف مع السهم الأخضر");
+ $("needle").style.opacity=smoothHeading===null?".22":"1";
+ text("compassStatus",smoothHeading===null?"زاوية مكة بالنسبة للشمال محسوبة، لكن اتجاه الهاتف غير متاح بعد؛ السهم ليس اتجاهًا مباشرًا حتى تعمل الحساسات.":"اتجاه الهاتف "+Math.round((smoothHeading+360)%360)+"° — وجّه أعلى الهاتف مع السهم الأخضر");
 }
 window.onNativeHeading=function(h){
  h=Number(h);if(!Number.isFinite(h))return;
@@ -91,6 +106,19 @@ window.onNativeHeading=function(h){
  if(smoothHeading===null)smoothHeading=h;
  else smoothHeading+=(((h-smoothHeading+540)%360)-180)*.42;
  S.heading=(smoothHeading+360)%360;drawCompass();
+};
+window.onNativeCompassDiagnostics=function(code,details){
+ const messages={
+  waiting:"جارٍ تشغيل حساسات الاتجاه...",
+  active:"✅ البوصلة تستقبل قراءات الحركة الآن.",
+  fallback:"تم التحويل إلى مستشعر اتجاه بديل.",
+  missing:"⚠️ الهاتف لا يحتوي على المستشعرات اللازمة لتحديد الشمال. GPS يحدد موقعك فقط ولا يقيس اتجاه الهاتف. استخدم البوصلة الخارجية أو الخرائط.",
+  timeout:"⚠️ المستشعرات موجودة لكن لم ترسل قراءات. جرّب زر «فحص البوصلة»، وافحص وضع توفير الطاقة.",
+  blocked:"تعذّر تشغيل المستشعر. حاول إعادة فتح التطبيق.",
+  retry:"جارٍ إعادة اختبار الحساسات..."
+ };
+ text("compassHardware",(messages[code]||"حالة البوصلة")+ (details?" • "+String(details):""));
+ if(code==="missing"||code==="timeout")text("sensorAccuracy","تحقق من الحساس");
 };
 window.onNativeSensorAccuracy=function(state){
  const info={good:"دقيقة ✓",medium:"متوسطة",low:"تحتاج معايرة ⚠️",unavailable:"لا يوجد حساس"};
@@ -134,9 +162,10 @@ async function loadPage(page){
  const seq=++readerSeq;$("quranContent").dataset.loaded="";
  $("quranContent").innerHTML='<div class="reader-status">جارٍ تحميل الصفحة '+page+'...</div>';
  try{
-  const j=await fetchJson("https://api.alquran.cloud/v1/page/"+page+"/quran-uthmani");
+  const local=quranFromDevice("page",page);
+  const a=local || (await fetchJson("https://api.alquran.cloud/v1/page/"+page+"/quran-uthmani")).data?.ayahs;
   if(seq!==readerSeq)return;
-  const a=j.data?.ayahs;if(!a?.length)throw Error("صفحة فارغة");
+  if(!a?.length)throw Error("صفحة فارغة");
   S.suraId=a[0].surah.number;persist();$("surahSelect").value=S.suraId;renderQuranAyahs(a,"page");showReaderMode();
  }catch(e){if(seq!==readerSeq)return;$("quranContent").innerHTML='<div class="reader-status">تعذّر تحميل الصفحة، تحقق من اتصال الإنترنت ثم أعد المحاولة.</div>';toast("تعذر تحميل المصحف")}
 }
@@ -145,9 +174,10 @@ async function loadSurah(){
  const seq=++readerSeq;$("quranContent").dataset.loaded="";
  $("quranContent").innerHTML='<div class="reader-status">جارٍ تحميل '+headingSura(id)+'...</div>';
  try{
-  const j=await fetchJson("https://api.alquran.cloud/v1/surah/"+id+"/quran-uthmani");
+  const local=quranFromDevice("surah",id);
+  const ayahs=local || (await fetchJson("https://api.alquran.cloud/v1/surah/"+id+"/quran-uthmani")).data?.ayahs;
   if(seq!==readerSeq)return;
-  const ayahs=j.data?.ayahs;if(!ayahs?.length)throw Error("سورة فارغة");
+  if(!ayahs?.length)throw Error("سورة فارغة");
   V3.page=ayahs[0].page;store("mushafPage",V3.page);showReaderMode();
   if(V3.readerMode==="page")await loadPage(V3.page);
   else {renderQuranAyahs(ayahs,"surah");showReaderMode();}
@@ -309,11 +339,12 @@ function exportData(){
 
 function action(name,target){switch(name){
 case"locate":requestLocation();break;
+case"sensorRefresh":smoothHeading=null;drawAngle=null;drawCompass();text("compassHardware","جارٍ إعادة اختبار حساسات الهاتف...");if(!callNative("restartCompass"))window.onNativeCompassDiagnostics("missing","غير مدعوم هنا");break;
 case"maps":if(!callNative("openMaps",S.lat,S.lon))window.open("https://www.google.com/maps/search/?api=1&query="+S.lat+","+S.lon,"_blank");break;
 case"locationSettings":if(!callNative("openLocationSettings"))toast("افتح إعدادات الموقع من جهازك");break;
 case"selectCity":{const a=$("citySelect").value.split(",");S.lat=Number(a[0]);S.lon=Number(a[1]);S.city=a[2]+" (يدوي)";persist();renderDate();updateBearing();fetchTimings();toast("تم اختيار "+a[2]);break}
 case"saveMethod":S.method=$("methodSelect").value;persist();fetchTimings();toast("تم تحديث طريقة الحساب");break;
-case"loadSurah":loadSurah();break;
+case"loadSurah":V3.readerMode="surah";store("readerMode","surah");loadSurah();break;
 case"pageMode":V3.readerMode="page";store("readerMode","page");loadPage(V3.page);break;
 case"surahMode":V3.readerMode="surah";store("readerMode","surah");loadSurah();break;
 case"prevMushafPage":loadPage(V3.page-1);break;
@@ -366,6 +397,6 @@ window.handleBack=()=>{if(S.mode!=="home"){view("home");return true}return false
 window.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.mode!=="home"){view("home")}});
 $("methodSelect").value=S.method;$("night").checked=read("night",false);document.body.classList.toggle("night",$("night").checked);$("alertsEnabled").checked=read("enabled",true);
 const clock={day:dateKey()};setInterval(()=>{tickCountdown();const today=dateKey();if(today!==clock.day){clock.day=today;renderDate();renderPrayers();fetchTimings()}},1000);
-renderDate();setSuras();renderModes();renderTasbih();renderPrayers();updateBearing();showReaderMode();renderAdhkar();$("fontScale").value=V3.fontScale;v3Font();$("adhanSource").value=read("adhanSource","adhan");fetchTimings();
+renderDate();setSuras();renderModes();renderTasbih();renderPrayers();updateBearing();showReaderMode();showQuranAvailability();renderAdhkar();$("fontScale").value=V3.fontScale;v3Font();$("adhanSource").value=read("adhanSource","adhan");fetchTimings();
 if(native())callNative("requestLocationSilently");
 })();
