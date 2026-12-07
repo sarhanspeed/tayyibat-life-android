@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "TayyibatLife"
-include ':app'
+include ':app', ':zizo'
