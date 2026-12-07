@@ -265,21 +265,7 @@ window.onNativeAudioProgress=function(position,duration){
 function renderTasbih(){V3.customPhrases.forEach(x=>{if(!Array.from($("tasbihPhrase").options).some(opt=>opt.value===x)){const opt=document.createElement("option");opt.value=x;opt.textContent=x;$("tasbihPhrase").appendChild(opt)}});const k=S.phrase;text("phraseText",k);text("tasbihCount",S.tasbihCounters[k]||0);text("tasbihGoal","الهدف: "+S.goal+" • المتبقي "+Math.max(0,S.goal-(S.tasbihCounters[k]||0)));$("tasbihPhrase").value=k}
 function renderModes(){const modes=read("modes",{});$("prayerModes").textContent="";names.forEach((name,i)=>{let item=document.createElement("div");item.className="prayer-setting";const label=document.createElement("div");label.innerHTML='<span class="name">'+name+'</span><small>'+timeText(S.prayers&&S.prayers[keys[i]])+'</small>';let sel=document.createElement("select");sel.id="mode"+keys[i];for(const [v,title] of [["adhan","🔊 أذان"],["tone","🔔 رنّة"],["vibrate","📳 اهتزاز"],["off","🔕 إيقاف"]]){let opt=document.createElement("option");opt.value=v;opt.textContent=title;sel.appendChild(opt)}sel.value=modes[keys[i]]||"adhan";sel.addEventListener("change",()=>{const obj=read("modes",{});obj[keys[i]]=sel.value;store("modes",obj);sendSchedule();toast("تم تحديث تنبيه "+name)});item.append(label,sel);$("prayerModes").appendChild(item)});}
 
-function normalizeWords(s){
- return String(s||"").normalize("NFKC").replace(/[\u064b-\u065f\u0670\u06d6-\u06ed]/g,"")
-  .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ـ/g,"")
-  .replace(/[^\u0621-\u064a\s]/g," ").trim().split(/\s+/).filter(Boolean);
-}
-function compareTasmi(expected,heard){
- const a=normalizeWords(expected),b=normalizeWords(heard);const n=a.length,m=b.length;
- const table=Array.from({length:n+1},()=>Array(m+1).fill(0));
- for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)table[i][j]=a[i]===b[j]?1+table[i+1][j+1]:Math.max(table[i+1][j],table[i][j+1]);
- let i=0,j=0;const missing=[],extra=[];
- while(i<n&&j<m){if(a[i]===b[j]){i++;j++}else if(table[i+1][j]>=table[i][j+1])missing.push(a[i++]);else extra.push(b[j++]);}
- while(i<n)missing.push(a[i++]);while(j<m)extra.push(b[j++]);
- const match=table[0][0],score=n?Math.round(match/n*100):0;
- return {score,missing,extra,match,expected:n};
-}
+function compareTasmi(expected,heard){return window.RihlatTasmiScore.compare(expected,heard)}
 window.onTasmiResult=function(status,transcript){
  const box=$("tasmiResult");
  if(status==="listening"){box.textContent="🎙️ أتسمع الآن... اقرأ الآية المحددة، ثم توقف عن الكلام.";return}
