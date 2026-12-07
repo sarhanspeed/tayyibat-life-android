@@ -27,7 +27,7 @@ public class RecitationService extends Service {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private AudioManager audioManager;
     private AudioManager.OnAudioFocusChangeListener focusListener;
-    private AudioManager.AudioFocusRequest focusRequest;
+    private android.media.AudioFocusRequest focusRequest;
     private String title="القرآن الكريم";
     private String activeUrl=null;
     private boolean prepared=false,loop=false,foreground=false;
@@ -61,7 +61,7 @@ public class RecitationService extends Service {
         if(audioManager==null)return true;
         if(Build.VERSION.SDK_INT>=26){
             AudioAttributes aa=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
-            focusRequest=new AudioManager.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(aa)
+            focusRequest=new android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(aa)
                 .setOnAudioFocusChangeListener(focusListener).setWillPauseWhenDucked(true).build();
             return audioManager.requestAudioFocus(focusRequest)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         }
