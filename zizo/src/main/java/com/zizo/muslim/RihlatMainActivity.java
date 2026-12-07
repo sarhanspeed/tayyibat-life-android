@@ -50,8 +50,12 @@ import java.util.Locale;
 public class RihlatMainActivity extends Activity implements SensorEventListener {
     private static java.lang.ref.WeakReference<RihlatMainActivity> current=new java.lang.ref.WeakReference<>(null);
     public static void notifyAudio(String state){RihlatMainActivity activity=current.get();if(activity!=null)activity.js("window.onNativeAudio("+jsonString(state)+")");}
+    public static void notifyAudioProgress(int pos,int duration){RihlatMainActivity a=current.get();if(a!=null)a.js("window.onNativeAudioProgress("+pos+","+duration+")");}
 
-    private static final int LOCATION_PERMISSION = 101, NOTIFICATION_PERMISSION = 102;
+    private static final int LOCATION_PERMISSION = 101, NOTIFICATION_PERMISSION = 102, MICROPHONE_PERMISSION=103, CHOOSE_ADHAN=141, IMPORT_BACKUP=142;
+    private QiblaSensorEngine compass;
+    private SpeechReviewEngine speech;
+    private boolean pendingOnlineRecognition=false;
     private WebView web;
     private LocationManager locations;
     private LocationListener locationListener;
@@ -75,6 +79,11 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
         rotation=sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         accelerometer=sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         magnetometer=sensors.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
+        compass=new QiblaSensorEngine(this,new QiblaSensorEngine.Listener(){
+            @Override public void onHeading(double degrees){js(String.format(Locale.US,"window.onNativeHeading(%.2f)",degrees));}
+            @Override public void onCalibration(String quality){js("window.onNativeSensorAccuracy("+jsonString(quality)+")");}
+        });
+        speech=new SpeechReviewEngine(this,(status,transcript)->js("window.onTasmiResult("+jsonString(status)+","+jsonString(transcript)+")"));
         web=new WebView(this);
         web.setBackgroundColor(Color.rgb(247,246,239));
         web.getSettings().setJavaScriptEnabled(true);
@@ -91,7 +100,7 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
         });
         web.addJavascriptInterface(new NativeBridge(),"NativeAndroid");
         setContentView(web);
-        web.loadUrl("file:///android_asset/v2.html");
+        web.loadUrl("file:///android_asset/v3.html");
         PrayerScheduler.createChannels(this);
         RecitationService.createChannel(this);
     }
@@ -119,7 +128,7 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
         locationListener=l->{
             if(locationDelivered||l==null)return;
             locationDelivered=true;
-            currentLat=l.getLatitude();currentLon=l.getLongitude();
+            currentLat=l.getLatitude();currentLon=l.getLongitude();if(compass!=null)compass.setLocation(currentLat,currentLon);
             js(String.format(Locale.US,"window.onNativeLocation(%.8f,%.8f,%.2f)",currentLat,currentLon,l.getAccuracy()));
             try{locations.removeUpdates(locationListener);}catch(Exception ignored){}
         };
@@ -151,6 +160,9 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
             else js("window.onNativeLocationError("+jsonString("تم رفض إذن الموقع. افتح أذونات التطبيق وأعد المحاولة")+")");
         } else if(code==NOTIFICATION_PERMISSION) {
             js("window.onAlarmStatus("+jsonString(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED?"تم السماح بإشعارات الصلاة":"إشعارات الصلاة غير مسموحة بعد")+")");
+        } else if(code==MICROPHONE_PERMISSION) {
+            if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)speech.start(pendingOnlineRecognition);
+            else js("window.onTasmiResult('error',"+jsonString("تم رفض إذن الميكروفون")+")");
         }
     }
 
@@ -189,20 +201,29 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
                     JSONObject j=new JSONObject(payload);
                     if(j.has("lat"))currentLat=j.getDouble("lat");
                     if(j.has("lon"))currentLon=j.getDouble("lon");
+                    if(compass!=null)compass.setLocation(currentLat,currentLon);
                     String feedback=PrayerScheduler.saveAndSchedule(RihlatMainActivity.this,j);
                     js("window.onAlarmStatus("+jsonString(feedback)+")");
                 }catch(Exception e){js("window.onAlarmStatus("+jsonString("تعذر جدولة المواقيت: "+e.getMessage())+")");}
             });
         }
-        @JavascriptInterface public void playRecitation(String url,String reciter,String surah){
+        @JavascriptInterface public void playRecitation(String url,String reciter,String surah,boolean repeat){
             runOnUiThread(()->{
-                if(!url.startsWith("https://")||url.length()>500){js("window.onNativeAudio('error')");return;}
+                if(!approvedAudio(url)){js("window.onNativeAudio('error')");return;}
                 Intent intent=new Intent(RihlatMainActivity.this,RecitationService.class);
                 intent.setAction(RecitationService.ACTION_PLAY);
                 intent.putExtra("url",url);
-                intent.putExtra("title",reciter+" • "+surah);
+                intent.putExtra("title",reciter+" • "+surah);intent.putExtra("repeat",repeat);
                 try{if(Build.VERSION.SDK_INT>=26)startForegroundService(intent);else startService(intent);}catch(Exception e){js("window.onNativeAudio('error')");}
             });
+        }
+        @JavascriptInterface public void seekRecitation(int milliseconds){
+            runOnUiThread(()->{Intent i=new Intent(RihlatMainActivity.this,RecitationService.class);
+                i.setAction(RecitationService.ACTION_SEEK);i.putExtra("position",milliseconds);startService(i);});
+        }
+        @JavascriptInterface public void setRepeatRecitation(boolean repeat){
+            runOnUiThread(()->{Intent i=new Intent(RihlatMainActivity.this,RecitationService.class);
+                i.setAction(RecitationService.ACTION_REPEAT);i.putExtra("repeat",repeat);startService(i);});
         }
         @JavascriptInterface public void pauseRecitation(){
             runOnUiThread(()->{Intent i=new Intent(RihlatMainActivity.this,RecitationService.class);i.setAction(RecitationService.ACTION_PAUSE);startService(i);});
@@ -210,6 +231,38 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
         @JavascriptInterface public void stopRecitation(){
             runOnUiThread(()->{Intent i=new Intent(RihlatMainActivity.this,RecitationService.class);i.setAction(RecitationService.ACTION_STOP);startService(i);});
         }
+        @JavascriptInterface public void startMemorization(int ayah,String text,boolean allowService){
+            runOnUiThread(()->{
+                pendingOnlineRecognition=allowService;
+                if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MICROPHONE_PERMISSION);
+                else speech.start(allowService);
+            });
+        }
+        @JavascriptInterface public void cancelMemorization(){
+            runOnUiThread(()->{if(speech!=null)speech.cancel();});
+        }
+        @JavascriptInterface public void chooseAdhanSound(){runOnUiThread(()->{
+            Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("audio/*");i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            startActivityForResult(i,CHOOSE_ADHAN);
+        });}
+        @JavascriptInterface public void saveAdhanSource(String source){
+            if(!"custom".equals(source))source="adhan";
+            final String selected=source;
+            getSharedPreferences("rihlat_audio",MODE_PRIVATE).edit().putString("adhan_source",selected).apply();
+        }
+        @JavascriptInterface public void exportBackup(String payload){runOnUiThread(()->{
+            if(payload==null||payload.length()>750000)return;
+            Intent i=new Intent(Intent.ACTION_SEND);i.setType("application/json");
+            i.putExtra(Intent.EXTRA_TEXT,payload);
+            startActivity(Intent.createChooser(i,"احفظ أو أرسل بيانات رحلة المسلم"));
+        });}
+        @JavascriptInterface public void importBackup(){runOnUiThread(()->{
+            Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/plain"});
+            startActivityForResult(i,IMPORT_BACKUP);
+        });}
         @JavascriptInterface public void testAdhan(){
             runOnUiThread(()->{
                 Intent i=new Intent(RihlatMainActivity.this,AdhanService.class);
@@ -242,7 +295,7 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
                     connection=(HttpURLConnection)new URL(url).openConnection();
                     connection.setConnectTimeout(13000);connection.setReadTimeout(19000);
                     connection.setRequestProperty("Accept","application/json");
-                    connection.setRequestProperty("User-Agent","RihlatAlMuslim/2.0");
+                    connection.setRequestProperty("User-Agent","RihlatAlMuslim/3.0");
                     int status=connection.getResponseCode();
                     if(status<200||status>=300)throw new Exception("HTTP "+status);
                     ByteArrayOutputStream b=new ByteArrayOutputStream();
@@ -255,41 +308,62 @@ public class RihlatMainActivity extends Activity implements SensorEventListener 
             }).start();
         }
     }
+
+    private static boolean approvedAudio(String value){
+        try{
+            if(value==null||value.length()>1024)return false;
+            URL u=new URL(value);
+            if(!"https".equalsIgnoreCase(u.getProtocol())||u.getUserInfo()!=null)return false;
+            String host=u.getHost().toLowerCase(Locale.ROOT);
+            return host.equals("cdn.islamic.network") || host.equals("cdn.mp3quran.net") ||
+                   host.equals("mp3quran.net") || host.endsWith(".mp3quran.net");
+        }catch(Exception e){return false;}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        Uri uri=data.getData();
+        try{
+            if(request==CHOOSE_ADHAN){
+                String type=getContentResolver().getType(uri);
+                if(type!=null&&!type.startsWith("audio/"))throw new Exception("الملف ليس ملفًا صوتيًا");
+                getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                getSharedPreferences("rihlat_audio",MODE_PRIVATE).edit()
+                    .putString("adhan_uri",uri.toString()).putString("adhan_source","custom").apply();
+                js("window.onAdhanFileSelected("+jsonString(uri.getLastPathSegment())+")");
+            }else if(request==IMPORT_BACKUP){
+                ByteArrayOutputStream buffer=new ByteArrayOutputStream();
+                try(InputStream stream=getContentResolver().openInputStream(uri)){
+                    if(stream==null)throw new Exception("تعذر قراءة الملف");
+                    byte[] buf=new byte[8192];int n;
+                    while((n=stream.read(buf))!=-1){buffer.write(buf,0,n);if(buffer.size()>750000)throw new Exception("الملف كبير جدًا");}
+                }
+                js("window.onBackupImported("+jsonString(new String(buffer.toByteArray(),StandardCharsets.UTF_8))+")");
+            }
+        }catch(Exception e){
+            js("window.onAlarmStatus("+jsonString("خطأ الملف: "+e.getMessage())+")");
+        }
+    }
     @Override protected void onResume(){
         super.onResume();
-        if(sensors!=null){
-            if(rotation!=null)sensors.registerListener(this,rotation,SensorManager.SENSOR_DELAY_GAME);
-            else {if(accelerometer!=null)sensors.registerListener(this,accelerometer,SensorManager.SENSOR_DELAY_UI);
-                  if(magnetometer!=null)sensors.registerListener(this,magnetometer,SensorManager.SENSOR_DELAY_UI);}
-        }
+        if(compass!=null)compass.start();
         if(web!=null)web.onResume();
         if(PrayerScheduler.hasSavedSchedule(this))PrayerScheduler.restore(this);
     }
     @Override protected void onPause(){
-        if(sensors!=null)sensors.unregisterListener(this);
+        if(compass!=null)compass.stop();
         if(locations!=null&&locationListener!=null)try{locations.removeUpdates(locationListener);}catch(Exception ignored){}
-        if(web!=null)web.onPause();super.onPause();
+        if(web!=null)web.onPause();
+        super.onPause();
     }
-    @Override public void onSensorChanged(SensorEvent event){
-        float[] matrix=new float[9],orientation=new float[3];
-        if(event.sensor.getType()==Sensor.TYPE_ROTATION_VECTOR){SensorManager.getRotationMatrixFromVector(matrix,event.values);}
-        else{
-            if(event.sensor.getType()==Sensor.TYPE_ACCELEROMETER){System.arraycopy(event.values,0,accel,0,3);accelReady=true;}
-            if(event.sensor.getType()==Sensor.TYPE_MAGNETIC_FIELD){System.arraycopy(event.values,0,mag,0,3);magReady=true;}
-            if(!accelReady||!magReady||!SensorManager.getRotationMatrix(matrix,null,accel,mag))return;
-        }
-        SensorManager.getOrientation(matrix,orientation);
-        double magnetic=Math.toDegrees(orientation[0]);
-        double declination=new GeomagneticField((float)currentLat,(float)currentLon,0,System.currentTimeMillis()).getDeclination();
-        double trueHeading=(magnetic+declination+360)%360;
-        js(String.format(Locale.US,"window.onNativeHeading(%.2f)",trueHeading));
-    }
-    @Override public void onAccuracyChanged(Sensor sensor,int accuracy){}
+
     @Override public void onBackPressed(){
         web.evaluateJavascript("window.handleBack && window.handleBack()",res->{if(!"true".equals(res))RihlatMainActivity.super.onBackPressed();});
     }
     @Override protected void onDestroy(){
         if(locations!=null&&locationListener!=null)try{locations.removeUpdates(locationListener);}catch(Exception ignored){}
+        if(speech!=null)speech.cancel();
+        if(compass!=null)compass.stop();
         if(web!=null){web.destroy();web=null;}
         current.clear();
         super.onDestroy();
