@@ -1,0 +1,94 @@
+name: Build Rihlat AlMuslim V3.1 Offline Quran APK
+
+on:
+  push:
+    branches:
+      - rihlat-v3-1-quran-compass-fix
+    paths:
+      - 'zizo/**'
+      - '.github/workflows/build-rihlat-v3-1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Download packaged offline Quran and verify full text
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 zizo/scripts/prepare_quran.py
+          node --check zizo/src/main/assets/quran-data.js
+          node --check zizo/src/main/assets/quran-reader.js
+          node zizo/tests/test-offline-quran.cjs
+      - name: Package open-licensed offline Adhan
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p zizo/src/main/res/raw
+          curl --fail --location --silent --show-error --retry 4 --retry-all-errors \
+            --connect-timeout 15 --max-time 120 \
+            'https://upload.wikimedia.org/wikipedia/commons/e/e7/Adhan.ogg' \
+            -o zizo/src/main/res/raw/adhan.ogg
+          test "$(wc -c < zizo/src/main/res/raw/adhan.ogg)" -gt 100000
+          file zizo/src/main/res/raw/adhan.ogg | grep -iq Ogg
+      - name: Check app scripts and buttons
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check zizo/src/main/assets/v3.js
+          node --check zizo/src/main/assets/tasmi-score.js
+          node zizo/tests/test-ui.cjs
+      - name: Compile Android package
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in 1 2 3; do
+            if gradle :zizo:assembleDebug --no-daemon --stacktrace; then exit 0; fi
+            sleep 20
+          done
+          exit 1
+      - name: Verify APK and packaged complete Quran
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s zizo/build/outputs/apk/debug/zizo-debug.apk
+          unzip -l zizo/build/outputs/apk/debug/zizo-debug.apk | grep 'assets/quran-data.js'
+          unzip -l zizo/build/outputs/apk/debug/zizo-debug.apk | grep 'assets/v3.html'
+          unzip -l zizo/build/outputs/apk/debug/zizo-debug.apk | grep 'assets/quran-reader.js'
+          mkdir -p output
+          cp zizo/build/outputs/apk/debug/zizo-debug.apk output/Rihlat_AlMuslim_v3_1.apk
+          sha256sum output/Rihlat_AlMuslim_v3_1.apk > output/Rihlat_AlMuslim_v3_1.apk.sha256
+          ls -lh output
+      - name: Attach installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rihlat_AlMuslim_V3_1_APK
+          path: output/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish APK direct download on current branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p distribution
+          cp output/Rihlat_AlMuslim_v3_1.apk distribution/Rihlat_AlMuslim_v3_1.apk
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f distribution/Rihlat_AlMuslim_v3_1.apk
+          git commit -m "Publish Rihlat Muslim V3.1 offline Quran and sensor fixes APK" || exit 0
+          git fetch origin rihlat-v3-1-quran-compass-fix
+          git rebase origin/rihlat-v3-1-quran-compass-fix
+          git push origin "HEAD:refs/heads/rihlat-v3-1-quran-compass-fix"
