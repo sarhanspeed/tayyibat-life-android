@@ -1,0 +1,93 @@
+name: Build Rihlat AlMuslim V3 APK
+
+on:
+  push:
+    branches:
+      - rihlat-almuslim-v3
+    paths:
+      - 'zizo/**'
+      - 'settings.gradle'
+      - '.github/workflows/build-rihlat-v3.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Verify and build Android v3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout V3
+        uses: actions/checkout@v4
+      - name: Configure JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Download CC0 adhan into the application
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p zizo/src/main/res/raw
+          curl -fSL --retry 4 --retry-all-errors --connect-timeout 15 --max-time 120 \
+            -A 'RihlatAlMuslim GitHub Actions application' \
+            'https://upload.wikimedia.org/wikipedia/commons/e/e7/Adhan.ogg' \
+            -o zizo/src/main/res/raw/adhan.ogg
+          test "$(wc -c < zizo/src/main/res/raw/adhan.ogg)" -gt 100000
+          file zizo/src/main/res/raw/adhan.ogg | grep -iq 'Ogg'
+      - name: Check JavaScript syntax and user interface contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check zizo/src/main/assets/v3.js
+          node --check zizo/src/main/assets/tasmi-score.js
+          node zizo/tests/test-ui.cjs
+          grep -q 'android.permission.RECORD_AUDIO' zizo/src/main/AndroidManifest.xml
+          grep -q 'QiblaSensorEngine' zizo/src/main/java/com/zizo/muslim/RihlatMainActivity.java
+          grep -q 'SpeechReviewEngine' zizo/src/main/java/com/zizo/muslim/RihlatMainActivity.java
+      - name: Compile Android APK
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if gradle :zizo:assembleDebug --no-daemon --stacktrace; then
+              exit 0
+            fi
+            echo "Android build failed at attempt $attempt. Retrying transient dependency failures."
+            sleep 15
+          done
+          exit 1
+      - name: Verify and package APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s zizo/build/outputs/apk/debug/zizo-debug.apk
+          mkdir -p output
+          cp zizo/build/outputs/apk/debug/zizo-debug.apk output/Rihlat_AlMuslim_v3.apk
+          sha256sum output/Rihlat_AlMuslim_v3.apk > output/Rihlat_AlMuslim_v3.apk.sha256
+          ls -lh output/
+      - name: Attach installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rihlat_AlMuslim_V3_APK
+          path: output/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish direct Android APK link
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p distribution
+          cp output/Rihlat_AlMuslim_v3.apk distribution/Rihlat_AlMuslim_v3.apk
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f distribution/Rihlat_AlMuslim_v3.apk
+          git commit -m "Publish Rihlat AlMuslim v3 APK" || exit 0
+          git fetch origin rihlat-almuslim-v3
+          git rebase origin/rihlat-almuslim-v3
+          git push origin "HEAD:refs/heads/rihlat-almuslim-v3"
