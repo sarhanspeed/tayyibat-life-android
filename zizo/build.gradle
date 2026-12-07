@@ -3,11 +3,11 @@ android {
     namespace 'com.zizo.muslim'
     compileSdk 36
     defaultConfig {
-        applicationId 'com.zizo.rihlat.v3'
+        applicationId 'com.zizo.rihlat.v31'
         minSdk 24
         targetSdk 35
-        versionCode 3
-        versionName '3.0.0'
+        versionCode 4
+        versionName '3.1.0'
     }
     buildTypes {
         release { minifyEnabled false }
