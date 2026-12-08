@@ -28,6 +28,10 @@ public final class DailyReminderReceiver extends BroadcastReceiver {
         i.setAction("com.zizo.muslim.DAILY_HISN");
         return PendingIntent.getBroadcast(ctx,ALARM_ID,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     }
+    public static void restore(Context ctx){
+        boolean enabled=ctx.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getBoolean(ENABLED,true);
+        plan(ctx,enabled);
+    }
     public static void plan(Context ctx,boolean enabled){
         ctx.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putBoolean(ENABLED,enabled).apply();
         AlarmManager manager=(AlarmManager)ctx.getSystemService(Context.ALARM_SERVICE);
