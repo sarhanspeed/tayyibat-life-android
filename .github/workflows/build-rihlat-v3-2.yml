@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - rihlat-v3-2-inplace-update
+      - rihlat-v3-1-quran-compass-fix
     paths:
       - 'zizo/**'
       - '.github/workflows/build-rihlat-v3-2.yml'
