@@ -27,5 +27,5 @@ assert(!js.includes('flipPage(dx<0?1:-1)'),"Old touchend-only page flip must be 
 assert(html.includes('scroll-snap-type:x mandatory'),"Native gallery must use horizontal CSS scroll snapping");
 const build=fs.readFileSync(path.join(__dirname,"../build.gradle"),"utf8");
 assert(build.includes("applicationId 'com.zizo.rihlat.v31'"),"Do not change the installed app ID");
-assert(build.includes("versionCode 5"),"App version code must exceed V3.1");
+assert(build.includes("versionCode 6"),"App version code must exceed V3.2");
 console.log("V3.2 regression tests PASS: adhkar data, counter navigation, alerts, swipe, tasmi, update identity",Object.fromEntries(Object.entries(data).map(([k,a])=>[k,a.length])));
