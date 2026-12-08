@@ -1,10 +1,11 @@
-name: Verify Rihlat Muslim V3.2 same-app update
+name: Verify Rihlat Muslim V3.3 natural Mushaf gallery
 
 on:
   push:
     branches:
       - rihlat-v3-2-inplace-update
       - rihlat-v3-1-quran-compass-fix
+      - rihlat-v3-3-natural-gallery
     paths:
       - 'zizo/**'
       - '.github/workflows/build-rihlat-v3-2.yml'
@@ -89,6 +90,7 @@ jobs:
           node --check zizo/src/main/assets/tasmi-score.js
           node zizo/tests/test-ui.cjs
           node zizo/tests/test-v3-2.cjs
+          node zizo/tests/test-mushaf-gallery.cjs
           grep -q 'applicationId.*com.zizo.rihlat.v31' zizo/build.gradle
           grep -q 'DailyReminderReceiver' zizo/src/main/AndroidManifest.xml
           ! grep -Eq 'ACCESS_BACKGROUND_LOCATION|QUERY_ALL_PACKAGES|MANAGE_EXTERNAL_STORAGE' zizo/src/main/AndroidManifest.xml
@@ -114,13 +116,13 @@ jobs:
           unzip -l "$apk" | grep -q 'assets/adhkar-data.js'
           unzip -l "$apk" | grep -q 'assets/v3.html'
           aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
-          "$aapt" dump badging "$apk" | grep -q "package: name='com.zizo.rihlat.v31' versionCode='5'"
+          "$aapt" dump badging "$apk" | grep -q "package: name='com.zizo.rihlat.v31' versionCode='6'"
           echo "Android compilation, asset packaging and SAME applicationId passed."
 
       - name: Attach compiled APK for first-time installation ONLY
         uses: actions/upload-artifact@v4
         with:
-          name: Rihlat_Muslim_V3_2_First_Install_Only_NOT_UPGRADE
+          name: Rihlat_Muslim_V3_3_First_Install_Only_NOT_UPGRADE
           path: zizo/build/outputs/apk/debug/zizo-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -156,8 +158,8 @@ jobs:
           echo "New QA build cert SHA256: $new_fp"
           if [ -n "$old_fp" ] && [ -n "$new_fp" ] && [ "$old_fp" = "$new_fp" ]; then
             mkdir -p release
-            cp "$new" release/Rihlat_AlMuslim_v3_2_Upgrade.apk
-            sha256sum release/Rihlat_AlMuslim_v3_2_Upgrade.apk > release/Rihlat_AlMuslim_v3_2_Upgrade.apk.sha256
+            cp "$new" release/Rihlat_AlMuslim_v3_3_Upgrade.apk
+            sha256sum release/Rihlat_AlMuslim_v3_3_Upgrade.apk > release/Rihlat_AlMuslim_v3_3_Upgrade.apk.sha256
             echo "COMPATIBLE=yes" >> "$GITHUB_OUTPUT"
             echo "Verified matching V3.1 signing certificate."
           else
@@ -196,8 +198,8 @@ jobs:
             exit 1
           fi
           mkdir -p release
-          cp "$output" release/Rihlat_AlMuslim_v3_2_Upgrade.apk
-          sha256sum release/Rihlat_AlMuslim_v3_2_Upgrade.apk > release/Rihlat_AlMuslim_v3_2_Upgrade.apk.sha256
+          cp "$output" release/Rihlat_AlMuslim_v3_3_Upgrade.apk
+          sha256sum release/Rihlat_AlMuslim_v3_3_Upgrade.apk > release/Rihlat_AlMuslim_v3_3_Upgrade.apk.sha256
           rm -f "$RIHLAT_KEYSTORE_PATH"
           echo "SIGNED_UPGRADE=yes" >> "$GITHUB_OUTPUT"
           echo "Existing package and signing certificate VERIFIED."
@@ -206,7 +208,7 @@ jobs:
         if: steps.upgrade.outputs.SIGNED_UPGRADE == 'yes' || steps.debug_compat.outputs.COMPATIBLE == 'yes'
         uses: actions/upload-artifact@v4
         with:
-          name: Rihlat_Muslim_V3_2_Signed_InPlace_Upgrade
+          name: Rihlat_Muslim_V3_3_Signed_InPlace_Upgrade
           path: release/*
           if-no-files-found: error
           retention-days: 30
