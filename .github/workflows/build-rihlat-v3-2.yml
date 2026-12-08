@@ -117,6 +117,14 @@ jobs:
           "$aapt" dump badging "$apk" | grep -q "package: name='com.zizo.rihlat.v31' versionCode='5'"
           echo "Android compilation, asset packaging and SAME applicationId passed."
 
+      - name: Attach compiled APK for first-time installation ONLY
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rihlat_Muslim_V3_2_First_Install_Only_NOT_UPGRADE
+          path: zizo/build/outputs/apk/debug/zizo-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Compare QA signing certificate to the installed V3.1 certificate
         id: debug_compat
         shell: bash
