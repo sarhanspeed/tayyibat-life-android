@@ -1,15 +1,44 @@
 plugins { id 'com.android.application' }
+
 android {
     namespace 'com.zizo.muslim'
     compileSdk 36
+
     defaultConfig {
+        // Keep EXACTLY the same app ID as the installed V3.1 APK.
+        // Never rename this package when releasing an in-place update.
         applicationId 'com.zizo.rihlat.v31'
         minSdk 24
         targetSdk 35
-        versionCode 4
-        versionName '3.1.0'
+        versionCode 5
+        versionName '3.2.0'
     }
+
+    signingConfigs {
+        upgrade {
+            // Only the keystore that signed the EXISTING app can update it.
+            // These values are injected by GitHub Secrets, never committed.
+            def keyPath = System.getenv('RIHLAT_KEYSTORE_PATH')
+            if (keyPath != null && keyPath.trim().length() > 0) {
+                storeFile file(keyPath)
+                storePassword System.getenv('RIHLAT_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('RIHLAT_KEY_ALIAS')
+                keyPassword System.getenv('RIHLAT_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
-        release { minifyEnabled false }
+        debug {
+            // assembleDebug validates compilation but CANNOT update a
+            // previously installed APK signed with a different debug key.
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.upgrade
+        }
     }
+
+    // Preserve the default native packaging and API/ABI compatibility.
 }
