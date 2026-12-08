@@ -227,6 +227,9 @@ public class RihlatMainActivity extends Activity {
             runOnUiThread(()->startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
         }
         @JavascriptInterface public void requestNotificationPermission(){runOnUiThread(()->requestNotifications());}
+        @JavascriptInterface public void setDailyReminderEnabled(boolean enabled){
+            runOnUiThread(()->DailyReminderReceiver.plan(RihlatMainActivity.this,enabled));
+        }
         @JavascriptInterface public void requestExactAlarmPermission(){runOnUiThread(()->openExactAlarmSettings());}
         @JavascriptInterface public void schedulePrayerAlarms(String payload) {
             runOnUiThread(()->{
