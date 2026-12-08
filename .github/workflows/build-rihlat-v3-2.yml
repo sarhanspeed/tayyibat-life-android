@@ -112,8 +112,36 @@ jobs:
           "$aapt" dump badging "$apk" | grep -q "package: name='com.zizo.rihlat.v31' versionCode='5'"
           echo "Android compilation, asset packaging and SAME applicationId passed."
 
+      - name: Compare QA signing certificate to the installed V3.1 certificate
+        id: debug_compat
+        shell: bash
+        run: |
+          set -euo pipefail
+          old=distribution/Rihlat_AlMuslim_v3_1.apk
+          new=zizo/build/outputs/apk/debug/zizo-debug.apk
+          test -s "$old"
+          test -s "$new"
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          old_fp=$("$signer" verify --print-certs "$old" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
+          new_fp=$("$signer" verify --print-certs "$new" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
+          test -n "$old_fp"
+          test -n "$new_fp"
+          echo "Original V3.1 certificate: $old_fp"
+          echo "Current QA build certificate: $new_fp"
+          if [ "$old_fp" = "$new_fp" ]; then
+            mkdir -p release
+            cp "$new" release/Rihlat_AlMuslim_v3_2_Upgrade.apk
+            sha256sum release/Rihlat_AlMuslim_v3_2_Upgrade.apk > release/Rihlat_AlMuslim_v3_2_Upgrade.apk.sha256
+            echo "COMPATIBLE=yes" >> "$GITHUB_OUTPUT"
+            echo "Verified: signed with same certificate as V3.1."
+          else
+            echo "COMPATIBLE=no" >> "$GITHUB_OUTPUT"
+            echo "::notice::The current runner debug certificate is different; cannot update V3.1 with this APK."
+          fi
+
       - name: Sign an IN-PLACE update only with the matching original keystore
         id: upgrade
+        if: steps.debug_compat.outputs.COMPATIBLE != 'yes'
         shell: bash
         run: |
           set -euo pipefail
@@ -149,7 +177,7 @@ jobs:
           echo "Existing package and signing certificate VERIFIED."
 
       - name: Upload VERIFIED same-app update APK only
-        if: steps.upgrade.outputs.SIGNED_UPGRADE == 'yes'
+        if: steps.upgrade.outputs.SIGNED_UPGRADE == 'yes' || steps.debug_compat.outputs.COMPATIBLE == 'yes'
         uses: actions/upload-artifact@v4
         with:
           name: Rihlat_Muslim_V3_2_Signed_InPlace_Upgrade
@@ -158,7 +186,7 @@ jobs:
           retention-days: 30
 
       - name: Display compilation result without pretending this is a signed upgrade
-        if: steps.upgrade.outputs.SIGNED_UPGRADE != 'yes'
+        if: steps.upgrade.outputs.SIGNED_UPGRADE != 'yes' && steps.debug_compat.outputs.COMPATIBLE != 'yes'
         run: |
           echo "Build OK: app ID unchanged, tests passed."
           echo "Delivery blocked: the historical debug keystore is not configured."
