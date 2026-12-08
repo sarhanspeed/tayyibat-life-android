@@ -117,6 +117,8 @@ public class RihlatMainActivity extends Activity {
         web.loadUrl("file:///android_asset/v3.html");
         PrayerScheduler.createChannels(this);
         RecitationService.createChannel(this);
+        // Daily reminders start after the first launch even when network prayer API is offline.
+        if(!PrayerScheduler.hasSavedSchedule(this))DailyReminderReceiver.plan(this,true);
     }
 
     private void js(String expression) {
@@ -173,6 +175,8 @@ public class RihlatMainActivity extends Activity {
             if(hasLocationPermission())locate();
             else js("window.onNativeLocationError("+jsonString("تم رفض إذن الموقع. افتح أذونات التطبيق وأعد المحاولة")+")");
         } else if(code==NOTIFICATION_PERMISSION) {
+            if(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)
+                PrayerScheduler.restore(this);
             js("window.onAlarmStatus("+jsonString(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED?"تم السماح بإشعارات الصلاة":"إشعارات الصلاة غير مسموحة بعد")+")");
         } else if(code==MICROPHONE_PERMISSION) {
             if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)speech.start(pendingOnlineRecognition);
@@ -270,6 +274,9 @@ public class RihlatMainActivity extends Activity {
         }
         @JavascriptInterface public void cancelMemorization(){
             runOnUiThread(()->{if(speech!=null)speech.cancel();});
+        }
+        @JavascriptInterface public void finishMemorization(){
+            runOnUiThread(()->{if(speech!=null)speech.stopAndReview();});
         }
         @JavascriptInterface public void chooseAdhanSound(){runOnUiThread(()->{
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("audio/*");i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -383,6 +390,7 @@ public class RihlatMainActivity extends Activity {
         if(compass!=null)compass.stop();
         if(locations!=null&&locationListener!=null)try{locations.removeUpdates(locationListener);}catch(Exception ignored){}
         if(web!=null)web.onPause();
+        if(speech!=null)speech.cancel(); // Prevent recording while the application is in the background.
         super.onPause();
     }
 
