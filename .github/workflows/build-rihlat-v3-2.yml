@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: rihlat-v3-2-build
+  cancel-in-progress: true
+
 jobs:
   verify:
     name: Quran, adhkar, Android build and signing compatibility
