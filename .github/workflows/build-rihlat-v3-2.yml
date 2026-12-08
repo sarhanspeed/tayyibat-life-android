@@ -127,21 +127,34 @@ jobs:
           test -s "$old"
           test -s "$new"
           signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
-          old_fp=$("$signer" verify --print-certs "$old" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
-          new_fp=$("$signer" verify --print-certs "$new" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
-          test -n "$old_fp"
-          test -n "$new_fp"
-          echo "Original V3.1 certificate: $old_fp"
-          echo "Current QA build certificate: $new_fp"
-          if [ "$old_fp" = "$new_fp" ]; then
+          if [ -z "$signer" ] || [ ! -x "$signer" ]; then
+            echo "::notice::apksigner unavailable. This cannot be declared an in-place update."
+            echo "COMPATIBLE=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! old_info=$("$signer" verify --verbose --print-certs "$old" 2>&1); then
+            echo "::notice::Original APK signature verification failed: $old_info"
+            echo "COMPATIBLE=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! new_info=$("$signer" verify --verbose --print-certs "$new" 2>&1); then
+            echo "::notice::New APK signature verification failed: $new_info"
+            echo "COMPATIBLE=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          old_fp=$(printf '%s\n' "$old_info" | sed -n -E 's/.*SHA-256 digest:[[:space:]]*([[:xdigit:]]{64}).*/\1/p' | head -n 1)
+          new_fp=$(printf '%s\n' "$new_info" | sed -n -E 's/.*SHA-256 digest:[[:space:]]*([[:xdigit:]]{64}).*/\1/p' | head -n 1)
+          echo "Original APK cert SHA256: $old_fp"
+          echo "New QA build cert SHA256: $new_fp"
+          if [ -n "$old_fp" ] && [ -n "$new_fp" ] && [ "$old_fp" = "$new_fp" ]; then
             mkdir -p release
             cp "$new" release/Rihlat_AlMuslim_v3_2_Upgrade.apk
             sha256sum release/Rihlat_AlMuslim_v3_2_Upgrade.apk > release/Rihlat_AlMuslim_v3_2_Upgrade.apk.sha256
             echo "COMPATIBLE=yes" >> "$GITHUB_OUTPUT"
-            echo "Verified: signed with same certificate as V3.1."
+            echo "Verified matching V3.1 signing certificate."
           else
             echo "COMPATIBLE=no" >> "$GITHUB_OUTPUT"
-            echo "::notice::The current runner debug certificate is different; cannot update V3.1 with this APK."
+            echo "::notice::Current runner debug certificate differs or is unparseable. An in-place upgrade cannot be claimed."
           fi
 
       - name: Sign an IN-PLACE update only with the matching original keystore
