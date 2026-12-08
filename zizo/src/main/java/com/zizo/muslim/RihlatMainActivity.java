@@ -118,7 +118,7 @@ public class RihlatMainActivity extends Activity {
         PrayerScheduler.createChannels(this);
         RecitationService.createChannel(this);
         // Daily reminders start after the first launch even when network prayer API is offline.
-        if(!PrayerScheduler.hasSavedSchedule(this))DailyReminderReceiver.plan(this,true);
+        if(!PrayerScheduler.hasSavedSchedule(this))DailyReminderReceiver.restore(this);
     }
 
     private void js(String expression) {
