@@ -60,13 +60,14 @@ html,body{width:100%;overflow-x:hidden}
 .row>*{min-width:0}
 .quran-toolbar{padding:13px;margin:12px 0}
 .mushaf-frame{background:linear-gradient(160deg,#e5dfca,#f9f5e9);border-radius:22px;border:1px solid #d8ceb1;padding:9px;margin:12px 0 10px;overflow:hidden}
-.mushaf-pages{width:100%;min-height:51vh;touch-action:pan-y;overscroll-behavior-x:contain}
+.mushaf-pages{display:flex;direction:ltr;align-items:stretch;width:100%;min-height:51vh;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.mushaf-pages::-webkit-scrollbar{display:none}
+.mushaf-slide{flex:0 0 100%;width:100%;min-width:100%;min-height:51vh;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;direction:rtl;display:flex;align-items:stretch;padding:0 2px}
+.mushaf-slide .page{flex:1;max-width:100%;width:100%;overflow-wrap:anywhere}
+.mushaf-slide .mushaf-page-boundary{display:flex;align-items:center;justify-content:center;opacity:.7}
 .mushaf-pages .page{margin:0;min-height:clamp(390px,60vh,850px);padding:clamp(10px,3vw,25px) clamp(10px,3vw,22px);border:3px double #cab581;border-radius:14px;background:#fffaf0;box-shadow:inset 0 0 0 4px #f6efdf,0 6px 20px #073f2711}
 .mushaf-pages .ayahs{text-align:justify;text-align-last:center;overflow-wrap:anywhere;line-height:2.5}
-.mushaf-pages.flip-next{animation:quran-next .28s ease both}
-.mushaf-pages.flip-prev{animation:quran-prev .28s ease both}
-@keyframes quran-next{0%{opacity:.45;transform:translateX(-20px) scale(.985)}100%{opacity:1;transform:translateX(0) scale(1)}}
-@keyframes quran-prev{0%{opacity:.45;transform:translateX(20px) scale(.985)}100%{opacity:1;transform:translateX(0) scale(1)}}
+.mushaf-pages .page{transform:none;animation:none}
 .page-indicator{text-align:center;display:grid;gap:3px;min-width:92px}
 .page-indicator b{font-size:12px;white-space:nowrap}
 .page-indicator small{font-size:10px;color:var(--muted)}
@@ -80,7 +81,7 @@ body.night .mushaf-frame{background:#1e3a2f;border-color:#3c5840}
 body.night .mushaf-pages .page{background:#f9f3e4;color:#243728}
 @media(max-width:380px){section.view{padding:13px 11px}.quran-page-controls .btn{padding:9px 6px;font-size:10px}.reader-extra .verse-actions{gap:4px}.reader-extra .verse-actions .btn{padding:9px 5px}}
 @media(min-width:550px){section.view{padding-left:22px;padding-right:22px}.mushaf-pages .page{padding:20px 24px}}
-@media(prefers-reduced-motion:reduce){.mushaf-pages.flip-next,.mushaf-pages.flip-prev{animation:none}}
+@media(prefers-reduced-motion:reduce){.mushaf-pages{scroll-behavior:auto}}
 </style></head>
 <body><div class="app"><header><div class="brand"><div><div class="name">رحلة <span>المسلم</span></div><small>ZIZO • رفيقك إلى الطمأنينة</small></div><div class="badge-logo">☪</div></div><div class="header-info"><span id="dateText">السلام عليكم ورحمة الله</span><button class="head-chip" data-action="locate">📍 <span id="cityText">المنصورة</span></button></div></header>
 <main>
@@ -99,14 +100,14 @@ body.night .mushaf-pages .page{background:#f9f3e4;color:#243728}
 </div><div class="bar-title"><h2>نور اليوم</h2></div><div class="verse-card">﴿ أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ ﴾<small>الرعد — ٢٨</small></div>
 </section>
 <section class="view" id="quran" data-view="quran">
- <div class="row wrap"><div><h1>📖 المصحف الشريف</h1><p class="lead">تقليب صفحات المصحف بالسحب يمينًا ويسارًا.</p></div><button class="btn quiet" data-go="settings">⚙️ إعدادات القراءة</button></div>
+ <div class="row wrap"><div><h1>📖 المصحف الشريف</h1><p class="lead">اسحب الصفحة بإيدك يمينًا أو شمالًا، زي ما بتقلّب بين الصور.</p></div><button class="btn quiet" data-go="settings">⚙️ إعدادات القراءة</button></div>
  <div class="note" id="readerAvailability">📖 المصحف المحفوظ على الهاتف جاهز للقراءة دون إنترنت.</div>
  <div class="card quran-toolbar">
   <label class="label" for="surahSelect">انتقل إلى سورة</label>
   <div class="row"><select class="full" id="surahSelect" style="flex:1"></select><button class="btn" data-action="loadSurah">افتح السورة</button></div>
  </div>
  <div class="mushaf-frame">
-  <div id="quranContent" class="mushaf-pages" aria-live="polite" aria-label="صفحات المصحف">
+  <div id="quranContent" class="mushaf-pages" dir="ltr" aria-label="معرض صفحات المصحف، اسحب يمينًا ويسارًا">
    <div class="reader-status">جارٍ تجهيز المصحف...</div>
   </div>
  </div>
@@ -162,7 +163,7 @@ body.night .mushaf-pages .page{background:#f9f3e4;color:#243728}
 </div>
 <div class="card"><div class="section-label">🛡️ أذونات أندرويد</div><button class="btn alt" data-action="permissions">إذن الإشعارات</button> <button class="btn alt" data-action="exactAlarms">إذن المنبهات الدقيقة</button><div style="height:10px"></div><button class="btn quiet" data-action="testTone">اختبار الرنّة</button><p id="permissionStatus" class="tiny">يُطلب كل إذن عند استخدام ميزته.</p></div>
 <div class="card"><div class="section-label">💾 النسخ الاحتياطي</div><p class="tiny">حفظ السبحة والصلوات والمفضلة والإعدادات في ملف JSON أو استرجاعها. لا يتم رفعها لخادم.</p><button class="btn" data-action="exportData">مشاركة نسخة احتياطية</button> <button class="btn alt" data-action="importData">استيراد نسخة</button></div>
-<div class="card"><div class="section-label">عن رحلة المسلم</div><p class="tiny">بواسطة ZIZO • الإصدار 3.2. المصحف والأذكار يعملان دون إنترنت، والتلاوات ومواقيت الصلاة تحتاجان الإنترنت. الأذكار من open-azkar (CC0). الأذان المضمّن بتسجيل مرخّص CC0 من Wikimedia Commons، وتُحفظ بيانات السبحة والصلاة على الجهاز.</p></div></section>
+<div class="card"><div class="section-label">عن رحلة المسلم</div><p class="tiny">بواسطة ZIZO • الإصدار 3.3. المصحف والأذكار يعملان دون إنترنت، والتلاوات ومواقيت الصلاة تحتاجان الإنترنت. الأذكار من open-azkar (CC0). الأذان المضمّن بتسجيل مرخّص CC0 من Wikimedia Commons، وتُحفظ بيانات السبحة والصلاة على الجهاز.</p></div></section>
 <section class="view" id="adhkar" data-view="adhkar"><h1>🤲 الأذكار</h1><p class="lead">مكتبة أذكار الصباح والمساء وبعد الصلاة كاملة وفق المصدر المضمّن، مع عداد وتقدم محفوظ.</p><div class="card"><label class="label">المجموعة</label><select class="full" id="adhkarCategory"><option value="morning">أذكار الصباح</option><option value="evening">أذكار المساء</option><option value="after">أذكار بعد الصلاة</option></select><div style="height:10px"></div><p class="tiny" id="adhkarOverview">يتم تجهيز مكتبة حصن المسلم...</p><div id="adhkarList"></div></div></section>
 <section class="view" id="more" data-view="more"><h1>✨ المزيد</h1><div class="quick"><button class="tile" data-go="settings"><i>⚙️</i><b>الإعدادات</b><small>الخط والمظهر والموقع</small></button><button class="tile" data-go="adhkar"><i>🤲</i><b>الأذكار</b><small>صباحًا ومساءً</small></button><button class="tile" data-go="prayers"><i>🕌</i><b>مواقيت الصلاة</b><small>الأذان وتسجيل الفروض</small></button><button class="tile" data-go="quran"><i>📖</i><b>المفضلة</b><small>القرآن والعلامات</small></button></div></section>
 </main>

@@ -1,0 +1,26 @@
+const fs=require("node:fs");
+const assert=require("node:assert/strict");
+const path=require("node:path");
+const root=path.join(__dirname,"../src/main/assets");
+const js=fs.readFileSync(path.join(root,"v3.js"),"utf8");
+const html=fs.readFileSync(path.join(root,"v3.html"),"utf8");
+function expect(part,where,message){assert(where.includes(part),message||"Missing: "+part);}
+expect('class="mushaf-pages" dir="ltr"',html,"Gallery track must be LTR so physical left-swipes advance");
+expect('scroll-snap-type:x mandatory',html,"Gallery must snap horizontally");
+expect('touch-action:pan-x',html,"Gallery must prioritize horizontal touch");
+expect('overflow-x:auto',html,"Native gallery must follow the finger");
+expect('scroll-snap-align:start',html,"Every card must snap to a page");
+expect('.mushaf-slide{flex:0 0 100%',html,"Every Mushaf page must fill the viewport");
+expect('.mushaf-slide',html,"Track has no page slides");
+expect('direction:rtl',html,"Arabic page text must remain RTL");
+expect('for(const pageNumber of [V3.page-1,V3.page,V3.page+1])',js,"Gallery must preload neighboring Mushaf pages");
+expect('const index=Math.round(content.scrollLeft/width)',js,"Gallery settle must be calculated from actual finger scrolling");
+expect('flipPage(index===2?1:-1)',js,"Swiping left must go to the next page and right to the previous");
+expect('content.scrollLeft=content.clientWidth',js,"Gallery must open with the current page centered");
+assert(!js.includes("flipPage(dx<0?1:-1)"),"Old touch-end jump must be removed");
+assert(!js.includes('frame.scrollIntoView({behavior:"smooth"'),"Gallery cannot cause vertical scrolling");
+expect('quranFromDevice("page",next)',js,"Next page should render offline with no network delay");
+expect('const content=$("quranContent")',js,"UI must use original Quran container");
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
+assert.equal(ids.length,new Set(ids).size,"The layout must not duplicate element IDs");
+console.log("Mushaf gallery tests PASS: finger tracking, scroll snap, adjacent pages, offline lookup, RTL text, no vertical page swaps.");

@@ -127,61 +127,135 @@ function showReaderMode(){
  let part=0;for(let i=0;i<juzPages.length;i++){if(juzPages[i]<=V3.page)part=i}$("juzSelect").value=Math.max(1,part+1);
 }
 
+/*
+ * Real horizontally draggable page gallery.
+ * Three physical pages stay side by side: previous | current | next.
+ * The browser's native horizontal scroll + snap follows the user's finger,
+ * unlike the old touchend callback that swapped the page only after a swipe.
+ * LTR is used for the horizontal TRACK only, so dragging right-to-left goes
+ * to the next Mushaf page; all Arabic page CONTENT remains RTL.
+ */
+const mushafGallery={rebuilding:false,touching:false,settleTimer:null};
+function slideAyahs(pageNumber,kind,surahAyahs,activeAyahs){
+ if(pageNumber<1||pageNumber>604)return null;
+ if(kind==="surah"){
+  if(!V3.surahPages.includes(pageNumber))return null;
+  const result=surahAyahs.filter(a=>a.page===pageNumber);
+  return result.length?result:null;
+ }
+ const local=quranFromDevice("page",pageNumber);
+ return local||(pageNumber===V3.page?activeAyahs:null);
+}
+function makeMushafSlide(pageNumber,ayahs,kind,selected){
+ const slide=document.createElement("div");
+ slide.className="mushaf-slide";
+ slide.dataset.page=String(pageNumber);
+ slide.dataset.available=ayahs?.length?"yes":"no";
+ slide.setAttribute("role","group");
+ if(!ayahs?.length){
+  slide.setAttribute("aria-hidden","true");
+  const blank=document.createElement("div");blank.className="page mushaf-page-boundary";
+  const label=document.createElement("div");label.className="reader-status";
+  label.textContent=pageNumber<1?"بداية المصحف":"لا توجد صفحة أخرى في هذا الاتجاه";
+  blank.appendChild(label);slide.appendChild(blank);return slide;
+ }
+ const page=document.createElement("article");page.className="page";
+ if(selected)page.id="reader-page-"+pageNumber;
+ const title=document.createElement("h3");
+ title.textContent=kind==="surah"?headingSura(ayahs[0].surah.number):"المصحف الشريف • صفحة "+pageNumber;
+ page.appendChild(title);
+ const holder=document.createElement("div");holder.className="ayahs";holder.style.fontSize=S.readerSize+"px";
+ page.appendChild(holder);
+ ayahs.forEach(ay=>{
+  if(selected)V3.ayahCache.set(ay.number,ay);
+  if(kind==="page"&&ay.numberInSurah===1){
+   const section=document.createElement("h3");section.textContent=headingSura(ay.surah.number);holder.appendChild(section);
+  }
+  const verse=document.createElement("span");verse.className="ayah-chip";
+  verse.dataset.ayahGlobal=String(ay.number);
+  verse.textContent=ay.text+" ۞"+ay.numberInSurah+"۞ ";
+  holder.appendChild(verse);
+ });
+ const footer=document.createElement("div");footer.className="page-num";
+ footer.textContent="صفحة "+pageNumber+" من 604 • اسحب للتقليب يمينًا ويسارًا";
+ page.appendChild(footer);slide.appendChild(page);
+ return slide;
+}
+function resetMushafGallery(){
+ const content=$("quranContent");
+ if(!content.clientWidth)return;
+ mushafGallery.rebuilding=true;
+ content.style.scrollBehavior="auto";
+ content.scrollLeft=content.clientWidth;
+ requestAnimationFrame(()=>{
+  content.scrollLeft=content.clientWidth;
+  requestAnimationFrame(()=>{
+   content.style.scrollBehavior="";
+   mushafGallery.rebuilding=false;
+  });
+ });
+}
 function renderQuranAyahs(ayahs,kind){
  const content=$("quranContent");
+ clearTimeout(mushafGallery.settleTimer);
+ mushafGallery.rebuilding=true;
  content.textContent="";
  V3.ayahCache.clear();
- let displayAyahs=ayahs;
- if(kind==="surah") {
+ let active=ayahs;
+ if(kind==="surah"){
   V3.cachedSurahAyahs=ayahs;
   V3.surahPages=[...new Set(ayahs.map(a=>a.page))];
   if(!V3.surahPages.includes(V3.page))V3.page=V3.surahPages[0];
-  displayAyahs=ayahs.filter(a=>a.page===V3.page);
+  active=ayahs.filter(a=>a.page===V3.page);
  }else{
   V3.cachedSurahAyahs=null;
   V3.surahPages=[];
  }
- if(!displayAyahs.length){content.textContent="تعذر عرض الصفحة المختارة.";return}
- const page=document.createElement("article");
- page.className="page";page.id="reader-page-"+V3.page;
- const head=document.createElement("h3");
- head.textContent=kind==="surah"?headingSura(ayahs[0].surah.number):"المصحف الشريف • صفحة "+V3.page;
- page.appendChild(head);
- const holder=document.createElement("div");holder.className="ayahs";holder.style.fontSize=S.readerSize+"px";page.appendChild(holder);
- displayAyahs.forEach(ay=>{
-  V3.ayahCache.set(ay.number,ay);
-  if(kind==="page"&&ay.numberInSurah===1){
-   const h=document.createElement("h3");h.textContent=headingSura(ay.surah.number);holder.appendChild(h);
-  }
-  const el=document.createElement("span");el.className="ayah-chip";el.dataset.ayahGlobal=String(ay.number);
-  el.textContent=ay.text+" ۞"+ay.numberInSurah+"۞ ";holder.appendChild(el);
- });
- const footer=document.createElement("div");footer.className="page-num";
- footer.textContent="صفحة "+V3.page+" من 604 • "+(kind==="surah"?"اسحب لتقرأ بقية السورة":"اسحب للتنقل");
- page.appendChild(footer);content.appendChild(page);
+ if(!active.length){content.textContent="تعذر عرض الصفحة المختارة.";mushafGallery.rebuilding=false;return;}
+ for(const pageNumber of [V3.page-1,V3.page,V3.page+1]){
+  content.appendChild(makeMushafSlide(
+   pageNumber,slideAyahs(pageNumber,kind,ayahs,active),kind,pageNumber===V3.page
+  ));
+ }
  const total=kind==="surah"?V3.surahPages.length:1;
- text("readerInfo",kind==="surah"?total+" صفحة للسورة • اسحب للتقليب":"اسحب يمينًا ويسارًا");
+ text("readerInfo",kind==="surah"?total+" صفحة للسورة • اسحب يمينًا أو شمالًا":"حرّك الصفحة بإيدك يمينًا أو شمالًا");
  content.dataset.loaded="1";
  showReaderMode();
- if(!V3.selectedAyah||!V3.ayahCache.has(V3.selectedAyah.number))V3.selectedAyah=displayAyahs[0];
+ if(!V3.selectedAyah||!V3.ayahCache.has(V3.selectedAyah.number))V3.selectedAyah=active[0];
  textAyahInfo();
+ resetMushafGallery();
 }
 function flipPage(direction){
- if(!Number.isInteger(direction)||!direction)return;
- const next=V3.page+(direction>0?1:-1);
- if(next<1||next>604){toast("وصلت إلى نهاية المصحف");return}
- if(V3.readerMode==="surah" && Array.isArray(V3.cachedSurahAyahs)){
-  if(!V3.surahPages.includes(next)){toast(direction>0?"انتهت صفحات هذه السورة":"هذه أول صفحة في السورة");return}
+ if(direction!==1&&direction!==-1)return;
+ const next=V3.page+direction;
+ if(next<1||next>604){resetMushafGallery();return;}
+ if(V3.readerMode==="surah"&&Array.isArray(V3.cachedSurahAyahs)){
+  if(!V3.surahPages.includes(next)){resetMushafGallery();return;}
   V3.page=next;store("mushafPage",next);
   renderQuranAyahs(V3.cachedSurahAyahs,"surah");
- }else {
-  loadPage(next);
+ }else{
+  const nextAyahs=quranFromDevice("page",next);
+  if(nextAyahs?.length){
+   V3.page=next;store("mushafPage",next);
+   S.suraId=nextAyahs[0].surah.number;persist();$("surahSelect").value=S.suraId;
+   renderQuranAyahs(nextAyahs,"page");
+  }else loadPage(next);
  }
- const frame=$("quranContent");
- frame.classList.remove("flip-next","flip-prev");
- void frame.offsetWidth;
- frame.classList.add(direction>0?"flip-next":"flip-prev");
- frame.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function settleMushafGallery(){
+ if(mushafGallery.rebuilding||mushafGallery.touching||S.mode!=="quran")return;
+ const content=$("quranContent"),width=content.clientWidth;
+ if(!width||content.children.length!==3)return;
+ const index=Math.round(content.scrollLeft/width);
+ if(index===0||index===2){
+  const slide=content.children[index];
+  if(slide.dataset.available==="yes")flipPage(index===2?1:-1);
+  else resetMushafGallery();
+ }
+}
+function queueMushafSettle(delay){
+ clearTimeout(mushafGallery.settleTimer);
+ mushafGallery.settleTimer=setTimeout(settleMushafGallery,delay);
 }
 
 async function loadPage(page){
@@ -453,24 +527,19 @@ window.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.mode!=="home"){view
 $("methodSelect").value=S.method;$("night").checked=read("night",false);document.body.classList.toggle("night",$("night").checked);$("alertsEnabled").checked=read("enabled",true);$("prePrayerAlerts").checked=read("prePrayerAlerts",true);$("dailyAdhkarAlerts").checked=read("dailyAdhkarAlerts",true);
 
 (function setupQuranSwipe(){
- const page=$("quranContent");let beginX=0,beginY=0,beginTime=0,active=false;
- page.addEventListener("touchstart",event=>{
-  if(event.touches.length!==1)return;
-  beginX=event.touches[0].clientX;beginY=event.touches[0].clientY;beginTime=Date.now();active=true;
- },{passive:true});
- page.addEventListener("touchend",event=>{
-  if(!active||!event.changedTouches.length)return;active=false;
-  const dx=event.changedTouches[0].clientX-beginX,dy=event.changedTouches[0].clientY-beginY;
-  if(Math.abs(dx)<52 || Math.abs(dx)<Math.abs(dy)*1.35)return;
-  // Requirement: right-to-left = next page, left-to-right = previous page.
-  flipPage(dx<0?1:-1);
- },{passive:true});
- page.addEventListener("touchcancel",()=>active=false,{passive:true});
- page.addEventListener("keydown",event=>{
+ const gallery=$("quranContent");
+ // Native overflow scrolling tracks the finger; scroll-snap selects a full page.
+ // Process the final settled slide, never a gesture threshold on touchend.
+ gallery.addEventListener("touchstart",()=>{mushafGallery.touching=true;clearTimeout(mushafGallery.settleTimer)},{passive:true});
+ gallery.addEventListener("touchend",()=>{mushafGallery.touching=false;queueMushafSettle(220)},{passive:true});
+ gallery.addEventListener("touchcancel",()=>{mushafGallery.touching=false;queueMushafSettle(220)},{passive:true});
+ gallery.addEventListener("scroll",()=>{if(!mushafGallery.touching&&!mushafGallery.rebuilding)queueMushafSettle(170)},{passive:true});
+ if("onscrollend" in gallery)gallery.addEventListener("scrollend",()=>queueMushafSettle(35),{passive:true});
+ gallery.addEventListener("keydown",event=>{
   if(event.key==="ArrowLeft"){event.preventDefault();flipPage(1)}
   if(event.key==="ArrowRight"){event.preventDefault();flipPage(-1)}
  });
- page.setAttribute("tabindex","0");
+ gallery.setAttribute("tabindex","0");
 })();
 
 const clock={day:dateKey()};setInterval(()=>{tickCountdown();const today=dateKey();if(today!==clock.day){clock.day=today;renderDate();renderPrayers();fetchTimings()}},1000);
