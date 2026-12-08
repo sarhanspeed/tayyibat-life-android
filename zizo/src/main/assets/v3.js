@@ -13,7 +13,7 @@ const V3={
  readerMode:read("readerMode","page"),page:read("mushafPage",1),
  selectedAyah:null,ayahCache:new Map(),favorites:read("favoriteAyahs",[]),
  reciterFavorites:read("favoriteReciters",[]),
- customPhrases:read("customPhrases",[]), adhkarCounts:read("adhkarCounts",{}),
+ customPhrases:read("customPhrases",[]), adhkarCounts:read("adhkarCounts",{}), activeDhikr:read("activeDhikr",null),
  fontScale:read("fontScale",100), playingVerse:false,
  audioDuration:0, audioPosition:0, focusSura:1, selectedSource:"surah"
 };
@@ -366,6 +366,8 @@ function startDhikrCounter(index){
  const goal=Math.max(1,Math.min(1000,Number(entry.count)||1));
  S.phrase=phrase;
  S.goal=goal;
+ V3.activeDhikr={category,id:entry.id||String(index),phrase};
+ store("activeDhikr",V3.activeDhikr);
  if(!V3.customPhrases.includes(phrase)){V3.customPhrases.push(phrase);store("customPhrases",V3.customPhrases)}
  // The same phrase always resumes its persistent counter; the source repetition count sets the goal.
  persist();renderTasbih();view("tasbih");toast("تم اختيار الذكر • الهدف "+goal+" مرة");
@@ -375,7 +377,7 @@ window.onBackupImported=function(raw){
  try{
   const o=JSON.parse(raw);
   if(o.schema!=="rihlat-backup-v3"||typeof o.data!=="object"||Array.isArray(o.data))throw Error("صيغة غير مدعومة");
-  const allowed=["rl_state","rl_bookmark","rl_favoriteAyahs","rl_favoriteReciters","rl_customPhrases","rl_adhkarCounts","rl_fontScale","rl_enabled","rl_modes","rl_night","rl_readerMode","rl_mushafPage","rl_dailyAdhkarAlerts","rl_prePrayerAlerts","rl_adhanSource"];
+  const allowed=["rl_state","rl_bookmark","rl_favoriteAyahs","rl_favoriteReciters","rl_customPhrases","rl_adhkarCounts","rl_activeDhikr","rl_fontScale","rl_enabled","rl_modes","rl_night","rl_readerMode","rl_mushafPage","rl_dailyAdhkarAlerts","rl_prePrayerAlerts","rl_adhanSource"];
   allowed.forEach(k=>{if(Object.prototype.hasOwnProperty.call(o.data,k)&&typeof o.data[k]==="string"&&o.data[k].length<500000){JSON.parse(o.data[k]);localStorage.setItem(k,o.data[k])}});
   alert("تم استيراد البيانات، سيُعاد فتح الواجهة الآن.");location.reload();
  }catch(e){toast("ملف النسخة الاحتياطية غير صالح")}
@@ -416,7 +418,10 @@ case"fontUp":S.readerSize=Math.min(46,S.readerSize+2);persist();document.querySe
 case"fontDown":S.readerSize=Math.max(18,S.readerSize-2);persist();document.querySelectorAll(".ayahs").forEach(x=>x.style.fontSize=S.readerSize+"px");break;
 case"loadMoreReciters":S.visibleReciters+=20;renderReciters();break;
 case"toggleAudio":toggleAudio();break;case"stopAudio":stopAudio();break;
-case"tasbihTap":{const k=S.phrase;S.tasbihCounters[k]=(S.tasbihCounters[k]||0)+1;if(S.tasbihCounters[k]%S.goal===0){toast("ما شاء الله! وصلت إلى "+S.goal+" تسبيحة")}callNative("haptic");persist();renderTasbih();break}
+case"tasbihTap":{const k=S.phrase;S.tasbihCounters[k]=(S.tasbihCounters[k]||0)+1;
+if(V3.activeDhikr&&V3.activeDhikr.phrase===k){const dayKey=dateKey()+":"+V3.activeDhikr.category+":"+V3.activeDhikr.id;V3.adhkarCounts[dayKey]=(V3.adhkarCounts[dayKey]||0)+1;store("adhkarCounts",V3.adhkarCounts)}
+if(S.tasbihCounters[k]%S.goal===0){toast("ما شاء الله! وصلت إلى "+S.goal+" تسبيحة")}
+callNative("haptic");persist();renderTasbih();break}
 case"changeGoal":S.goal=S.goal===33?99:33;persist();renderTasbih();break;
 case"resetTasbih":if(confirm("تصفير عدد "+S.phrase+"؟")){S.tasbihCounters[S.phrase]=0;persist();renderTasbih()}break;
 case"togglePrayer":togglePrayer(target.dataset.prayer);break;
@@ -431,7 +436,7 @@ document.addEventListener("click",e=>{
  const rFav=e.target.closest("[data-reciter-fav]");if(rFav){const id=rFav.dataset.reciterFav;V3.reciterFavorites=V3.reciterFavorites.includes(id)?V3.reciterFavorites.filter(x=>x!==id):V3.reciterFavorites.concat(id);store("favoriteReciters",V3.reciterFavorites);renderReciters();return}
  const dh=e.target.closest("[data-adhkar-start]");if(dh){startDhikrCounter(Number(dh.dataset.adhkarStart));return}
  const a=e.target.closest("[data-action]");if(a){action(a.dataset.action,a);return}const go=e.target.closest("[data-go]");if(go){view(go.dataset.go);return}const rec=e.target.closest("[data-reciter]");if(rec){S.selected=S.reciters.find(r=>String(r.id)===rec.dataset.reciter)||S.selected;store("reciterId",S.selected.id);stopAudio();renderReciters()}});
-document.addEventListener("change",e=>{const t=e.target;if(t.id==="surahSelect"){S.suraId=Number(t.value);persist();loadSurah()}if(t.id==="audioSurah"){stopAudio();renderReciters()}if(t.id==="tasbihPhrase"){S.phrase=t.value;persist();renderTasbih()}if(t.dataset.prayerCheck)togglePrayer(t.dataset.prayerCheck,t.checked);if(t.id==="alertsEnabled"){store("enabled",t.checked);callNative("setDailyReminderEnabled",t.checked&&$("dailyAdhkarAlerts").checked);sendSchedule();toast(t.checked?"تم تفعيل التنبيهات":"تم إيقاف التنبيهات")}
+document.addEventListener("change",e=>{const t=e.target;if(t.id==="surahSelect"){S.suraId=Number(t.value);persist();loadSurah()}if(t.id==="audioSurah"){stopAudio();renderReciters()}if(t.id==="tasbihPhrase"){S.phrase=t.value;if(V3.activeDhikr&&V3.activeDhikr.phrase!==S.phrase){V3.activeDhikr=null;store("activeDhikr",null)}persist();renderTasbih()}if(t.dataset.prayerCheck)togglePrayer(t.dataset.prayerCheck,t.checked);if(t.id==="alertsEnabled"){store("enabled",t.checked);callNative("setDailyReminderEnabled",t.checked&&$("dailyAdhkarAlerts").checked);sendSchedule();toast(t.checked?"تم تفعيل التنبيهات":"تم إيقاف التنبيهات")}
 if(t.id==="prePrayerAlerts"||t.id==="dailyAdhkarAlerts"){store(t.id==="prePrayerAlerts"?"prePrayerAlerts":"dailyAdhkarAlerts",t.checked);if(t.id==="dailyAdhkarAlerts")callNative("setDailyReminderEnabled",t.checked&&$("alertsEnabled").checked);sendSchedule();toast("تم تحديث إعدادات التذكير اليومي")}if(t.id==="night"){document.body.classList.toggle("night",t.checked);store("night",t.checked)}
 if(t.id==="juzSelect"){loadPage(juzPages[Math.max(0,Number(t.value)-1)])}
 if(t.id==="favoritesOnly")renderReciters();
