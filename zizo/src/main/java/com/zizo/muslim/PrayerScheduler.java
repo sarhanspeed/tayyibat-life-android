@@ -58,8 +58,8 @@ public final class PrayerScheduler {
         try{
             String saved=ctx.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getString(DATA,null);
             if(saved!=null)schedule(ctx,new JSONObject(saved));
-            else DailyReminderReceiver.plan(ctx,true);
-        }catch(Exception ignored){DailyReminderReceiver.plan(ctx,true);}
+            else DailyReminderReceiver.restore(ctx);
+        }catch(Exception ignored){DailyReminderReceiver.restore(ctx);}
     }
     static void setAlarm(Context ctx,AlarmManager manager,long when,PendingIntent intent,boolean precise){
         if(Build.VERSION.SDK_INT>=23){
