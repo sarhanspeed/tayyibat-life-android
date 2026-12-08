@@ -124,7 +124,7 @@ function showReaderMode(){
  $("modePage").classList.toggle("chosen",V3.readerMode==="page");$("modeSurah").classList.toggle("chosen",V3.readerMode==="surah");
  $("modeSurah").classList.toggle("alt",V3.readerMode!=="surah");$("modePage").classList.toggle("alt",V3.readerMode!=="page");
  text("mushafPageLabel","صفحة "+V3.page+" من 604");$("pageJump").value=V3.page;
- const part=juzPages.findLastIndex(p=>p<=V3.page);$("juzSelect").value=Math.max(1,part+1);
+ let part=0;for(let i=0;i<juzPages.length;i++){if(juzPages[i]<=V3.page)part=i}$("juzSelect").value=Math.max(1,part+1);
 }
 
 function renderQuranAyahs(ayahs,kind){
