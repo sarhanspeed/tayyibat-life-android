@@ -327,8 +327,7 @@ function compareTasmi(expected,heard){return window.RihlatTasmiScore.compare(exp
 window.onTasmiResult=function(status,transcript){
  const box=$("tasmiResult");
  if(status==="listening"){box.textContent="🎙️ بدأ الاستماع. اقرأ الآية ثم اضغط «إنهاء ومراجعة» لظهور النتيجة.";return}
- if(status==="partial"){box.textContent="🎙️ جاري الاستماع: "+String(transcript||"")+"
-هذه معاينة مؤقتة؛ المقارنة النهائية بعد إنهاء التسميع.";return}
+ if(status==="partial"){box.textContent="🎙️ جاري الاستماع: "+String(transcript||"")+"\nهذه معاينة مؤقتة؛ المقارنة النهائية بعد إنهاء التسميع.";return}
  if(status==="reviewing"){box.textContent="⏳ انتهى التسجيل، جاري تحويل الكلام إلى نص ومراجعته...";return}
  if(status==="unsupported"){box.textContent="التسميع الصوتي على الجهاز غير متاح. يلزم وجود خدمة تعرف صوت عربي محلي على هاتفك.";return}
  if(status==="error"){box.textContent="تعذر التعرف على الكلام: "+String(transcript||"جرّب مرة أخرى");return}
