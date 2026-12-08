@@ -431,8 +431,8 @@ document.addEventListener("click",e=>{
  const rFav=e.target.closest("[data-reciter-fav]");if(rFav){const id=rFav.dataset.reciterFav;V3.reciterFavorites=V3.reciterFavorites.includes(id)?V3.reciterFavorites.filter(x=>x!==id):V3.reciterFavorites.concat(id);store("favoriteReciters",V3.reciterFavorites);renderReciters();return}
  const dh=e.target.closest("[data-adhkar-start]");if(dh){startDhikrCounter(Number(dh.dataset.adhkarStart));return}
  const a=e.target.closest("[data-action]");if(a){action(a.dataset.action,a);return}const go=e.target.closest("[data-go]");if(go){view(go.dataset.go);return}const rec=e.target.closest("[data-reciter]");if(rec){S.selected=S.reciters.find(r=>String(r.id)===rec.dataset.reciter)||S.selected;store("reciterId",S.selected.id);stopAudio();renderReciters()}});
-document.addEventListener("change",e=>{const t=e.target;if(t.id==="surahSelect"){S.suraId=Number(t.value);persist();loadSurah()}if(t.id==="audioSurah"){stopAudio();renderReciters()}if(t.id==="tasbihPhrase"){S.phrase=t.value;persist();renderTasbih()}if(t.dataset.prayerCheck)togglePrayer(t.dataset.prayerCheck,t.checked);if(t.id==="alertsEnabled"){store("enabled",t.checked);sendSchedule();toast(t.checked?"تم تفعيل التنبيهات":"تم إيقاف التنبيهات")}
-if(t.id==="prePrayerAlerts"||t.id==="dailyAdhkarAlerts"){store(t.id==="prePrayerAlerts"?"prePrayerAlerts":"dailyAdhkarAlerts",t.checked);sendSchedule();toast("تم تحديث إعدادات التذكير اليومي")}if(t.id==="night"){document.body.classList.toggle("night",t.checked);store("night",t.checked)}
+document.addEventListener("change",e=>{const t=e.target;if(t.id==="surahSelect"){S.suraId=Number(t.value);persist();loadSurah()}if(t.id==="audioSurah"){stopAudio();renderReciters()}if(t.id==="tasbihPhrase"){S.phrase=t.value;persist();renderTasbih()}if(t.dataset.prayerCheck)togglePrayer(t.dataset.prayerCheck,t.checked);if(t.id==="alertsEnabled"){store("enabled",t.checked);callNative("setDailyReminderEnabled",t.checked&&$("dailyAdhkarAlerts").checked);sendSchedule();toast(t.checked?"تم تفعيل التنبيهات":"تم إيقاف التنبيهات")}
+if(t.id==="prePrayerAlerts"||t.id==="dailyAdhkarAlerts"){store(t.id==="prePrayerAlerts"?"prePrayerAlerts":"dailyAdhkarAlerts",t.checked);if(t.id==="dailyAdhkarAlerts")callNative("setDailyReminderEnabled",t.checked&&$("alertsEnabled").checked);sendSchedule();toast("تم تحديث إعدادات التذكير اليومي")}if(t.id==="night"){document.body.classList.toggle("night",t.checked);store("night",t.checked)}
 if(t.id==="juzSelect"){loadPage(juzPages[Math.max(0,Number(t.value)-1)])}
 if(t.id==="favoritesOnly")renderReciters();
 if(t.id==="adhkarCategory")renderAdhkar();
@@ -469,6 +469,6 @@ $("methodSelect").value=S.method;$("night").checked=read("night",false);document
 })();
 
 const clock={day:dateKey()};setInterval(()=>{tickCountdown();const today=dateKey();if(today!==clock.day){clock.day=today;renderDate();renderPrayers();fetchTimings()}},1000);
-renderDate();setSuras();renderModes();renderTasbih();renderPrayers();updateBearing();showReaderMode();showQuranAvailability();renderAdhkar();$("fontScale").value=V3.fontScale;v3Font();$("adhanSource").value=read("adhanSource","adhan");fetchTimings();
+renderDate();setSuras();renderModes();renderTasbih();renderPrayers();updateBearing();showReaderMode();showQuranAvailability();renderAdhkar();$("fontScale").value=V3.fontScale;v3Font();$("adhanSource").value=read("adhanSource","adhan");callNative("setDailyReminderEnabled",$("alertsEnabled").checked&&$("dailyAdhkarAlerts").checked);fetchTimings();
 if(native())callNative("requestLocationSilently");
 })();
