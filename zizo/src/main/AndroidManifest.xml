@@ -18,22 +18,24 @@
        android:icon="@drawable/rihlat_icon"
        android:roundIcon="@drawable/rihlat_icon"
        android:supportsRtl="true"
-       android:allowBackup="true"
+       android:allowBackup="false"
        android:usesCleartextTraffic="false"
        android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <activity android:name=".RihlatMainActivity" android:exported="true" android:screenOrientation="portrait">
+        <activity android:name=".RihlatMainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
         <receiver android:name=".PrayerAlarmReceiver" android:exported="false"/>
+        <receiver android:name=".DailyReminderReceiver" android:exported="false"/>
         <receiver android:name=".PrayerRefreshReceiver" android:exported="false"/>
         <receiver android:name=".BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.TIME_SET"/>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
             </intent-filter>
         </receiver>
         <service android:name=".RecitationService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
