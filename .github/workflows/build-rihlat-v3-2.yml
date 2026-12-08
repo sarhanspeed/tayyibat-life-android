@@ -59,6 +59,11 @@ jobs:
             -o /tmp/rihlat-original-adhan.ogg
           test "$(wc -c < /tmp/rihlat-original-adhan.ogg)" -gt 100000
           file /tmp/rihlat-original-adhan.ogg | grep -iq Ogg
+          # GitHub's runner may not include ffmpeg by default.
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
           # Preserve the original licensed recording; reduce rumble, hiss and
           # excessive volume differences. Filtering cannot restore lost detail.
           ffmpeg -nostdin -hide_banner -loglevel error -y \
