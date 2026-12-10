@@ -113,16 +113,18 @@
   const elapsed=Math.max(0,dateSerial(today)-dateSerial(plan.startDate));
   const remaining=MAX_PAGE-plan.startPage+1;
   const pagesPerDay=Math.ceil(remaining/plan.targetDays);
-  const targetToday=Math.min(MAX_PAGE,plan.startPage-1+
-    Math.min(elapsed+1,plan.targetDays)*pagesPerDay);
-  const targetYesterday=Math.min(MAX_PAGE,plan.startPage-1+
-    Math.min(elapsed,plan.targetDays)*pagesPerDay);
+  // Evenly spread 604 pages across exactly the requested duration.
+  // Integer boundaries guarantee day N ends on page 604, never day N-1.
+  const targetToday=plan.startPage-1+Math.floor(
+    remaining*Math.min(elapsed+1,plan.targetDays)/plan.targetDays);
+  const targetYesterday=plan.startPage-1+Math.floor(
+    remaining*Math.min(elapsed,plan.targetDays)/plan.targetDays);
   const achieved=plan.completedPage-plan.startPage+1;
   const unfinished=Math.max(0,MAX_PAGE-plan.completedPage);
   const daysLeft=Math.max(0,plan.targetDays-elapsed);
   const pendingToday=Math.max(0,targetToday-plan.completedPage);
   return {
-   pagesPerDay,achieved,totalPages:remaining,remainingPages:unfinished,
+   pagesPerDay,dailyPages:targetToday-targetYesterday,achieved,totalPages:remaining,remainingPages:unfinished,
    percent:Math.round(10000*achieved/remaining)/100,
    targetToday,targetYesterday,pendingToday,elapsedDays:elapsed,
    daysLeft,neededPerDay:unfinished?Math.ceil(unfinished/Math.max(1,daysLeft)):0,
