@@ -4,6 +4,7 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Intent;
@@ -257,6 +258,35 @@ public class RihlatMainActivity extends Activity {
         }
         @JavascriptInterface public String getCompletedPrayers(){
             return PrayerCompletionStore.todayJson(RihlatMainActivity.this);
+        }
+        @JavascriptInterface public void scheduleAdhanTestInMinute(){
+            runOnUiThread(()->{
+                try{
+                    long when=System.currentTimeMillis()+60000L;
+                    Intent event=new Intent(RihlatMainActivity.this,PrayerAlarmReceiver.class);
+                    event.setAction("com.zizo.muslim.ONE_MINUTE_ADHAN_TEST");
+                    event.putExtra("kind","prayer");
+                    event.putExtra("prayer_key","Fajr");
+                    event.putExtra("prayer","تجربة الأذان");
+                    event.putExtra("mode","adhan");
+                    event.putExtra("scheduled_at",when);
+                    event.putExtra("city","اختبار شاشة الأذان");
+                    event.putExtra("timezone","");
+                    event.putExtra("preview",true);
+                    event.putExtra("screen_test",true);
+                    PendingIntent pi=PendingIntent.getBroadcast(
+                        RihlatMainActivity.this,9101,event,
+                        PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                    AlarmManager alarm=(AlarmManager)getSystemService(ALARM_SERVICE);
+                    PrayerScheduler.setAlarm(RihlatMainActivity.this,alarm,when,pi,true);
+                    String info="تم ضبط اختبار أذان بعد دقيقة. اقفل الشاشة وجرب. ";
+                    info+=PrayerScheduler.hasExactPermission(RihlatMainActivity.this)
+                        ?"التنبيه الدقيق مسموح.":"⚠️ صلاحية التنبيه الدقيق غير مسموحة؛ قد يتأخر الاختبار.";
+                    js("window.onAlarmStatus("+jsonString(info)+")");
+                }catch(Exception e){
+                    js("window.onAlarmStatus("+jsonString("تعذر ضبط الاختبار: "+e.getMessage())+")");
+                }
+            });
         }
         @JavascriptInterface public void previewAdhanScreen(){
             runOnUiThread(()->{
