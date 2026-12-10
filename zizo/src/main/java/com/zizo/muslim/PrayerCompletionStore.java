@@ -27,6 +27,11 @@ public final class PrayerCompletionStore {
         ctx.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
             .putBoolean(dayKey(when,timezone)+":"+key,true).apply();
     }
+    public static void setToday(Context ctx,String key,boolean done) {
+        if(!isPrayerKey(key))return;
+        ctx.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
+            .putBoolean(dayKey(System.currentTimeMillis(),null)+":"+key,done).apply();
+    }
     public static boolean isDone(Context ctx,String key,long when,String timezone) {
         if(!isPrayerKey(key))return false;
         SharedPreferences p=ctx.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
