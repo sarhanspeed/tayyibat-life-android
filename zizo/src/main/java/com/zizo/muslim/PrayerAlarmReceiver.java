@@ -50,6 +50,8 @@ public final class PrayerAlarmReceiver extends BroadcastReceiver {
             play.putExtra("scheduled_at",when);
             play.putExtra("city",city);
             play.putExtra("timezone",timezone);
+            play.putExtra("preview",intent.getBooleanExtra("preview",false));
+            play.putExtra("screen_test",intent.getBooleanExtra("screen_test",false));
             try{
                 if(Build.VERSION.SDK_INT>=26)ctx.startForegroundService(play);
                 else ctx.startService(play);
