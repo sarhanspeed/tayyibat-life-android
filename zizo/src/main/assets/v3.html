@@ -107,13 +107,13 @@ body.night .mushaf-pages .page{background:#f9f3e4;color:#243728}
 .daily-noor-open:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .mushaf-fullscreen-bar,.mushaf-fullscreen-bottom{display:none}
 body.mushaf-immersive{overflow:hidden;height:100%;background:#f8f5ec}
-body.mushaf-immersive .app{max-width:none;width:100%;height:100dvh;min-height:0;max-height:100dvh;padding:0;margin:0;overflow:hidden;box-shadow:none}
+body.mushaf-immersive .app{max-width:none;width:100%;height:100vh;height:100dvh;min-height:0;max-height:100vh;max-height:100dvh;padding:0;margin:0;overflow:hidden;box-shadow:none}
 body.mushaf-immersive .app>header,body.mushaf-immersive .app>nav{display:none!important}
-body.mushaf-immersive .app>main{width:100%;height:100dvh;max-height:100dvh;min-height:0;overflow:hidden;padding:0;margin:0}
+body.mushaf-immersive .app>main{width:100%;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;min-height:0;overflow:hidden;padding:0;margin:0}
 body.mushaf-immersive section.view{display:none!important}
-body.mushaf-immersive #quran.view{display:flex!important;flex-direction:column;gap:0;height:100dvh;max-height:100dvh;min-height:0;width:100%;overflow:hidden;padding:0!important;margin:0}
+body.mushaf-immersive #quran.view{display:flex!important;flex-direction:column;gap:0;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;min-height:0;width:100%;overflow:hidden;padding:0!important;margin:0}
 body.mushaf-immersive #quran>*:not(.mushaf-frame):not(.mushaf-fullscreen-bar):not(.mushaf-fullscreen-bottom){display:none!important}
-body.mushaf-immersive .mushaf-fullscreen-bar{display:flex;direction:rtl;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;height:54px;background:linear-gradient(110deg,#073a2f,#0c5a43);color:#fff;box-shadow:0 3px 12px #112b2714}
+body.mushaf-immersive .mushaf-fullscreen-bar{display:flex;direction:rtl;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;padding-top:max(8px, env(safe-area-inset-top));min-height:54px;height:auto;background:linear-gradient(110deg,#073a2f,#0c5a43);color:#fff;box-shadow:0 3px 12px #112b2714}
 body.mushaf-immersive .mushaf-immersive-exit{border:1px solid #ffffff55;color:#fff;background:#ffffff18;border-radius:12px;min-height:37px;min-width:74px;font:600 13px Tahoma,Arial,sans-serif;cursor:pointer}
 body.mushaf-immersive .mushaf-immersive-title{font:bold 17px "Traditional Arabic",serif;color:#f3dda7}
 body.mushaf-immersive .mushaf-immersive-page{font:bold 12px Tahoma,Arial,sans-serif;color:#e7eee5;white-space:nowrap}
@@ -122,7 +122,7 @@ body.mushaf-immersive #quran .mushaf-pages{min-height:0;height:100%;flex:1}
 body.mushaf-immersive #quran .mushaf-slide{min-height:0;height:100%}
 body.mushaf-immersive #quran .mushaf-slide .page{height:100%;max-height:100%;min-height:0;border-radius:12px;overflow-y:auto}
 body.mushaf-immersive #quran .mushaf-scrollbar{top:13px;bottom:13px}
-body.mushaf-immersive .mushaf-fullscreen-bottom{display:flex;direction:rtl;justify-content:space-between;align-items:center;gap:10px;height:48px;flex:0 0 auto;padding:4px 14px 7px;background:#f7f4e9;color:#537567}
+body.mushaf-immersive .mushaf-fullscreen-bottom{display:flex;direction:rtl;justify-content:space-between;align-items:center;gap:10px;min-height:48px;height:auto;flex:0 0 auto;padding:4px 14px max(7px,env(safe-area-inset-bottom));background:#f7f4e9;color:#537567}
 body.mushaf-immersive .mushaf-fullscreen-bottom button{min-width:46px;height:36px;border:1px solid #d7ceb4;background:#e1ebe3;color:#0d5a45;border-radius:10px;font:bold 19px Arial,sans-serif;cursor:pointer}
 body.mushaf-immersive .mushaf-fullscreen-bottom span{font-size:12px;text-align:center}
 body.mushaf-immersive.night #quran>.mushaf-frame{background:#dcd3b9}
