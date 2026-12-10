@@ -51,8 +51,10 @@ public final class AdhanAlertManager {
             intent=new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT",
                 Uri.parse("package:"+ctx.getPackageName()));
         }else{
-            intent=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
-            intent.putExtra(Settings.EXTRA_APP_PACKAGE,ctx.getPackageName());
+            // ACTION_APPLICATION_DETAILS_SETTINGS exists since API 9; unlike
+            // Settings.EXTRA_APP_PACKAGE it works on minSdk 24 devices.
+            intent=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:"+ctx.getPackageName()));
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try{ctx.startActivity(intent);}
