@@ -97,6 +97,37 @@ body.night .mushaf-pages .page{background:#f9f3e4;color:#243728}
 @media(max-width:380px){section.view{padding:13px 11px}.quran-page-controls .btn{padding:9px 6px;font-size:10px}.reader-extra .verse-actions{gap:4px}.reader-extra .verse-actions .btn{padding:9px 5px}}
 @media(min-width:550px){section.view{padding-left:22px;padding-right:22px}.mushaf-pages .page{padding:20px 24px}}
 @media(prefers-reduced-motion:reduce){.mushaf-pages{scroll-behavior:auto}}
+
+/* Immersive reader: preserve the exact parchment Mushaf page and swipe gallery,
+   but give it the entire phone viewport instead of embedding it in the dashboard. */
+.daily-noor-text{font-family:"Traditional Arabic","Amiri",serif;font-size:clamp(24px,5.7vw,33px);line-height:1.9;overflow-wrap:anywhere}
+.verse-card .daily-noor-text.is-long{font-size:clamp(20px,4.6vw,27px);line-height:1.85}
+.verse-card #dailyNoorSource{margin-top:9px;font-size:12px}
+.daily-noor-open{display:inline-block;margin-top:10px;padding:7px 13px;border:1px solid #cdb77e;border-radius:12px;color:#0d5a45;background:#f5f0df;font:bold 12px Tahoma,Arial,sans-serif;cursor:pointer}
+.daily-noor-open:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mushaf-fullscreen-bar,.mushaf-fullscreen-bottom{display:none}
+body.mushaf-immersive{overflow:hidden;height:100%;background:#f8f5ec}
+body.mushaf-immersive .app{max-width:none;width:100%;height:100vh;height:100dvh;min-height:0;max-height:100vh;max-height:100dvh;padding:0;margin:0;overflow:hidden;box-shadow:none}
+body.mushaf-immersive .app>header,body.mushaf-immersive .app>nav{display:none!important}
+body.mushaf-immersive .app>main{width:100%;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;min-height:0;overflow:hidden;padding:0;margin:0}
+body.mushaf-immersive section.view{display:none!important}
+body.mushaf-immersive #quran.view{display:flex!important;flex-direction:column;gap:0;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;min-height:0;width:100%;overflow:hidden;padding:0!important;margin:0}
+body.mushaf-immersive #quran>*:not(.mushaf-frame):not(.mushaf-fullscreen-bar):not(.mushaf-fullscreen-bottom){display:none!important}
+body.mushaf-immersive .mushaf-fullscreen-bar{display:flex;direction:rtl;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;padding-top:max(8px, env(safe-area-inset-top));min-height:54px;height:auto;background:linear-gradient(110deg,#073a2f,#0c5a43);color:#fff;box-shadow:0 3px 12px #112b2714}
+body.mushaf-immersive .mushaf-immersive-exit{border:1px solid #ffffff55;color:#fff;background:#ffffff18;border-radius:12px;min-height:37px;min-width:74px;font:600 13px Tahoma,Arial,sans-serif;cursor:pointer}
+body.mushaf-immersive .mushaf-immersive-title{font:bold 17px "Traditional Arabic",serif;color:#f3dda7}
+body.mushaf-immersive .mushaf-immersive-page{font:bold 12px Tahoma,Arial,sans-serif;color:#e7eee5;white-space:nowrap}
+body.mushaf-immersive #quran>.mushaf-frame{display:flex;flex:1 1 0;min-height:0;height:auto;width:calc(100% - 12px);margin:6px 6px 4px;border-radius:15px;padding:8px 17px 8px 8px;background:#eae4d2}
+body.mushaf-immersive #quran .mushaf-pages{min-height:0;height:100%;flex:1}
+body.mushaf-immersive #quran .mushaf-slide{min-height:0;height:100%}
+body.mushaf-immersive #quran .mushaf-slide .page{height:100%;max-height:100%;min-height:0;border-radius:12px;overflow-y:auto}
+body.mushaf-immersive #quran .mushaf-scrollbar{top:13px;bottom:13px}
+body.mushaf-immersive .mushaf-fullscreen-bottom{display:flex;direction:rtl;justify-content:space-between;align-items:center;gap:10px;min-height:48px;height:auto;flex:0 0 auto;padding:4px 14px max(7px,env(safe-area-inset-bottom));background:#f7f4e9;color:#537567}
+body.mushaf-immersive .mushaf-fullscreen-bottom button{min-width:46px;height:36px;border:1px solid #d7ceb4;background:#e1ebe3;color:#0d5a45;border-radius:10px;font:bold 19px Arial,sans-serif;cursor:pointer}
+body.mushaf-immersive .mushaf-fullscreen-bottom span{font-size:12px;text-align:center}
+body.mushaf-immersive.night #quran>.mushaf-frame{background:#dcd3b9}
+@media(max-width:360px){body.mushaf-immersive .mushaf-immersive-title{font-size:14px}body.mushaf-immersive .mushaf-immersive-page{font-size:11px}}
+
 </style></head>
 <body><div class="app"><header><div class="brand"><div><div class="name">رحلة <span>المسلم</span></div><small>ZIZO • رفيقك إلى الطمأنينة</small></div><div class="badge-logo">☪</div></div><div class="header-info"><span id="dateText">السلام عليكم ورحمة الله</span><button class="head-chip" data-action="locate">📍 <span id="cityText">المنصورة</span></button></div></header>
 <main>
@@ -112,14 +143,24 @@ body.night .mushaf-pages .page{background:#f9f3e4;color:#243728}
 <button class="tile" data-go="tasbih"><i>📿</i><b>السبحة الذكية</b><small>اختر الذكر وهدف التسبيح</small></button>
 <button class="tile" data-go="prayers"><i>🔔</i><b>الأذان والصلاة</b><small>تنبيهات وإتمام الفروض</small></button>
 <button class="tile" data-go="settings"><i>⚙️</i><b>الإعدادات</b><small>الموقع والصلاحيات</small></button>
-</div><div class="bar-title"><h2>نور اليوم</h2></div><div class="verse-card">﴿ أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ ﴾<small>الرعد — ٢٨</small></div>
+</div><div class="bar-title"><h2>نور اليوم</h2><span id="dailyNoorDate">آية تتجدد كل يوم</span></div>
+<div class="verse-card" id="dailyNoorCard" aria-live="polite">
+ <div class="daily-noor-text" id="dailyNoorText" dir="rtl">﴿ أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ ﴾</div>
+ <small id="dailyNoorSource">الرعد — ٢٨</small>
+ <button class="daily-noor-open" id="dailyNoorOpen" data-action="readDailyVerse" aria-label="فتح آية نور اليوم في المصحف">📖 اقرأ الآية في المصحف</button>
+</div>
 </section>
 <section class="view" id="quran" data-view="quran">
- <div class="row wrap"><div><h1>📖 المصحف الشريف</h1><p class="lead">اسحب الصفحة بإيدك يمينًا أو شمالًا، زي ما بتقلّب بين الصور.</p></div><button class="btn quiet" data-go="settings">⚙️ إعدادات القراءة</button></div>
+ <div class="row wrap"><div><h1>📖 المصحف الشريف</h1><p class="lead">اسحب الصفحة بإيدك يمينًا أو شمالًا، زي ما بتقلّب بين الصور.</p></div><div class="row wrap"><button class="btn" id="enterMushafFullscreen" data-action="enterMushafFullscreen" aria-label="افتح وضع المصحف بملء الشاشة">⛶ وضع المصحف</button><button class="btn quiet" data-go="settings">⚙️ إعدادات القراءة</button></div></div>
  <div class="note" id="readerAvailability">📖 المصحف المحفوظ على الهاتف جاهز للقراءة دون إنترنت.</div>
  <div class="card quran-toolbar">
   <label class="label" for="surahSelect">انتقل إلى سورة</label>
   <div class="row"><select class="full" id="surahSelect" style="flex:1"></select><button class="btn" data-action="loadSurah">افتح السورة</button></div>
+ </div>
+ <div class="mushaf-fullscreen-bar" id="mushafFullscreenBar" aria-label="أدوات القراءة في وضع ملء الشاشة">
+  <button class="mushaf-immersive-exit" data-action="exitMushafFullscreen" aria-label="إغلاق وضع المصحف والرجوع للتطبيق">✕ خروج</button>
+  <span class="mushaf-immersive-title">۞ المصحف الشريف</span>
+  <span class="mushaf-immersive-page" id="mushafFullscreenPage">صفحة 1 / 604</span>
  </div>
  <div class="mushaf-frame">
   <div id="quranContent" class="mushaf-pages" dir="ltr" aria-label="معرض صفحات المصحف، اسحب يمينًا ويسارًا">
@@ -132,6 +173,11 @@ body.night .mushaf-pages .page{background:#f9f3e4;color:#243728}
    </div>
    <button class="mushaf-scroll-arrow" data-action="mushafScrollDown" aria-label="لأسفل داخل الصفحة" title="أسفل">⌄</button>
   </aside>
+ </div>
+ <div class="mushaf-fullscreen-bottom" id="mushafFullscreenBottom" aria-label="التنقل بين صفحات المصحف بملء الشاشة">
+  <button data-action="prevMushafPage" aria-label="صفحة المصحف السابقة">❮</button>
+  <span id="mushafFullscreenHint">اسحب يمينًا أو يسارًا للتقليب</span>
+  <button data-action="nextMushafPage" aria-label="صفحة المصحف التالية">❯</button>
  </div>
  <div class="card quran-page-controls">
   <div class="row">
