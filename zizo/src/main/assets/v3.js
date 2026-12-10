@@ -30,6 +30,48 @@ function quranFromDevice(type,id) {
  const ayahs=type==="page"?QuranIndex.page(id):QuranIndex.surah(id);
  return ayahs && ayahs.length ? ayahs : null;
 }
+
+/*
+ * Noor Al-Youm is read from the validated Uthmani Quran BUNDLED in the APK.
+ * No manually retyped ayah, no network, no random reshuffling per app launch.
+ * The local calendar date selects one complete ayah from a 48-verse rotation.
+ */
+const dailyNoorReferences=[
+ [13,28],[2,152],[2,153],[3,139],[9,51],[15,99],[16,97],[17,82],
+ [20,25],[20,26],[20,27],[20,28],[21,87],[21,88],[25,58],[28,24],
+ [29,69],[33,41],[36,58],[39,53],[40,60],[41,30],[42,43],[53,39],
+ [55,13],[55,60],[64,11],[65,3],[73,8],[89,27],[89,28],[89,29],
+ [89,30],[93,3],[93,4],[93,5],[94,5],[94,6],[94,7],[94,8],
+ [99,7],[99,8],[103,1],[103,2],[109,6],[112,1],[113,1],[114,1]
+];
+let dailyNoorAyah=null;
+function dailyNoorIndex(now=new Date()){
+ const dateSerial=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
+ return ((dateSerial%dailyNoorReferences.length)+dailyNoorReferences.length)%dailyNoorReferences.length;
+}
+function renderDailyNoor(){
+ if(!QuranIndex)return;
+ const [surahId,numberInSurah]=dailyNoorReferences[dailyNoorIndex()];
+ const ayah=QuranIndex.surah(surahId).find(a=>a.numberInSurah===numberInSurah);
+ if(!ayah)return;
+ dailyNoorAyah=ayah;
+ const verseText=$("dailyNoorText");
+ verseText.textContent="﴿ "+ayah.text+" ﴾";
+ verseText.classList.toggle("is-long",ayah.text.length>125);
+ $("dailyNoorSource").textContent=(ayah.surah.name||QuranIndex.surahName(surahId))+" — "+
+   new Intl.NumberFormat("ar-EG",{useGrouping:false}).format(numberInSurah);
+ $("dailyNoorDate").textContent=new Date().toLocaleDateString("ar-EG",{day:"numeric",month:"long"});
+ $("dailyNoorOpen").disabled=false;
+}
+function openDailyNoor(){
+ if(!dailyNoorAyah){toast("جارٍ تجهيز آية اليوم من المصحف");return}
+ const target=dailyNoorAyah;
+ view("quran");
+ Promise.resolve(loadPage(target.page)).then(()=>{
+  if(S.mode==="quran")chooseAyah(target.number);
+ }).catch(()=>toast("تعذر فتح الآية في المصحف"));
+}
+
 function showQuranAvailability() {
  const box=$("readerAvailability");
  box.textContent=QuranIndex&&QuranIndex.verseCount===6236
@@ -126,7 +168,7 @@ function getDone(){let today=dateKey();if(S.prayerDone.date!==today)S.prayerDone
 function pad(n){return String(n).padStart(2,"0")}
 function timeText(v){const x=/^(\d+):(\d+)/.exec(v||"");return x?pad(+x[1])+":"+pad(+x[2]):"--:--"}
 function atLocal(t,addDays){const m=/^(\d+):(\d+)/.exec(t||"");if(!m)return null;const d=new Date();d.setHours(+m[1],+m[2],0,0);if(addDays)d.setDate(d.getDate()+addDays);return d}
-function view(name){S.mode=name;document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.dataset.view===name));document.querySelectorAll("nav button").forEach(el=>el.classList.toggle("active",el.dataset.go===name));window.scrollTo(0,0);if(name==="quran"&&!$("quranContent").dataset.loaded)loadPage(V3.page);if(name==="reciters"&&!S.reciters.length)loadReciters();if(name==="qibla"){drawCompass();if(native())callNative("setCompassEnabled",true)}else if(native())callNative("setCompassEnabled",false);if(name==="prayers"){renderPrayers();renderModes()}if(name==="adhkar")renderAdhkar();}
+function view(name){if(mushafImmersive&&name!=="quran")setMushafFullscreen(false);S.mode=name;document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.dataset.view===name));document.querySelectorAll("nav button").forEach(el=>el.classList.toggle("active",el.dataset.go===name));window.scrollTo(0,0);if(name==="quran"&&!$("quranContent").dataset.loaded)loadPage(V3.page);if(name==="reciters"&&!S.reciters.length)loadReciters();if(name==="qibla"){drawCompass();if(native())callNative("setCompassEnabled",true)}else if(native())callNative("setCompassEnabled",false);if(name==="prayers"){renderPrayers();renderModes()}if(name==="adhkar")renderAdhkar();}
 function setSuras(){juzPages.forEach((v,i)=>{const opt=document.createElement("option");opt.value=i+1;opt.textContent="الجزء "+(i+1);$("juzSelect").appendChild(opt)});["surahSelect","audioSurah"].forEach(id=>{const select=$(id);select.textContent="";S.surahs.forEach(s=>{let option=document.createElement("option");option.value=s.id;option.textContent=s.name;select.appendChild(option)})});$("surahSelect").value=S.suraId;$("audioSurah").value=S.suraId}
 function headingSura(id){return S.surahs[id-1]?.name||"سورة"}
 function renderDate(){text("dateText",new Date().toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"}));text("cityText",S.city);text("locationState","الموقع الحالي: "+S.city)}
@@ -231,10 +273,36 @@ window.onNativeSensorAccuracy=function(state){
  const info={good:"دقيقة ✓",medium:"متوسطة",low:"تحتاج معايرة ⚠️",unavailable:"لا يوجد حساس"};
  text("sensorAccuracy",info[state]||"جارٍ التحسس");
 };
+
+/*
+ * Fullscreen reuses the SAME quranContent DOM and current V3.page,
+ * keeping the horizontal photo-like swipe and the vertical reading rail.
+ * Android's native bridge hides both system bars only while reading.
+ */
+let mushafImmersive=false;
+function setMushafFullscreen(enable){
+ const next=Boolean(enable);
+ if(next&&S.mode!=="quran")view("quran");
+ if(mushafImmersive===next)return;
+ mushafImmersive=next;
+ document.body.classList.toggle("mushaf-immersive",next);
+ callNative("setMushafImmersive",next);
+ text("mushafFullscreenPage","صفحة "+V3.page+" / 604");
+ requestAnimationFrame(()=>{
+  resetMushafGallery();
+  syncMushafRail();
+  requestAnimationFrame(syncMushafRail);
+ });
+}
+window.onNativeMushafFullscreenChange=function(isFullscreen){
+ if(!isFullscreen&&mushafImmersive)setMushafFullscreen(false);
+};
+
 function showReaderMode(){
  $("modePage").classList.toggle("chosen",V3.readerMode==="page");$("modeSurah").classList.toggle("chosen",V3.readerMode==="surah");
  $("modeSurah").classList.toggle("alt",V3.readerMode!=="surah");$("modePage").classList.toggle("alt",V3.readerMode!=="page");
- text("mushafPageLabel","صفحة "+V3.page+" من 604");$("pageJump").value=V3.page;
+ text("mushafPageLabel","صفحة "+V3.page+" من 604");
+ text("mushafFullscreenPage","صفحة "+V3.page+" / 604");$("pageJump").value=V3.page;
  let part=0;for(let i=0;i<juzPages.length;i++){if(juzPages[i]<=V3.page)part=i}$("juzSelect").value=Math.max(1,part+1);
 }
 
@@ -641,6 +709,9 @@ case"saveMethod":S.method=$("methodSelect").value;invalidatePrayerCalendar();per
 case"loadSurah":V3.readerMode="surah";store("readerMode","surah");loadSurah();break;
 case"pageMode":V3.readerMode="page";store("readerMode","page");loadPage(V3.page);break;
 case"surahMode":V3.readerMode="surah";store("readerMode","surah");loadSurah();break;
+case"readDailyVerse":openDailyNoor();break;
+case"enterMushafFullscreen":setMushafFullscreen(true);break;
+case"exitMushafFullscreen":setMushafFullscreen(false);break;
 case"prevMushafPage":flipPage(-1);break;
 case"mushafScrollUp":scrollMushafVertically(-Math.max(160,currentMushafPage()?.clientHeight*.65||160));break;
 case"mushafScrollDown":scrollMushafVertically(Math.max(160,currentMushafPage()?.clientHeight*.65||160));break;
@@ -698,8 +769,12 @@ $("audioSeek").addEventListener("input",e=>text("audioPosition",prettyMs(e.targe
 $("fontScale").addEventListener("input",e=>{V3.fontScale=Math.max(85,Math.min(145,Number(e.target.value)||100));store("fontScale",V3.fontScale);v3Font()});
 $("reciterSearch").addEventListener("input",()=>{S.visibleReciters=18;renderReciters()});
 window.onAlarmStatus=s=>text("alarmStatus",s);
-window.handleBack=()=>{if(S.mode!=="home"){view("home");return true}return false};
-window.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.mode!=="home"){view("home")}});
+window.handleBack=()=>{if(mushafImmersive){setMushafFullscreen(false);return true}
+ if(S.mode!=="home"){view("home");return true}return false};
+window.addEventListener("keydown",e=>{if(e.key==="Escape"){
+ if(mushafImmersive){setMushafFullscreen(false);e.preventDefault()}
+ else if(S.mode!=="home"){view("home")}
+}});
 $("methodSelect").value=S.method;$("night").checked=read("night",false);document.body.classList.toggle("night",$("night").checked);$("alertsEnabled").checked=read("enabled",true);$("prePrayerAlerts").checked=read("prePrayerAlerts",true);$("dailyAdhkarAlerts").checked=read("dailyAdhkarAlerts",true);
 $("adhanFullscreen").checked=read("fullScreenAdhan",true);
 
@@ -719,7 +794,8 @@ $("adhanFullscreen").checked=read("fullScreenAdhan",true);
  gallery.setAttribute("tabindex","0");
 })();
 
-const clock={day:dateKey()};setInterval(()=>{tickCountdown();const today=dateKey();if(today!==clock.day){clock.day=today;renderDate();renderPrayers();fetchTimings()}},1000);
-renderDate();setSuras();renderModes();renderTasbih();renderPrayers();updateBearing();showReaderMode();showQuranAvailability();renderAdhkar();$("fontScale").value=V3.fontScale;v3Font();$("adhanSource").value=read("adhanSource","adhan");callNative("setFullScreenAdhanEnabled",$("adhanFullscreen").checked);readNativeAlarmPermissions();syncNativePrayerCompletion();callNative("setDailyReminderEnabled",$("alertsEnabled").checked&&$("dailyAdhkarAlerts").checked);fetchTimings();
+const clock={day:dateKey()};setInterval(()=>{tickCountdown();const today=dateKey();if(today!==clock.day){clock.day=today;renderDate();renderDailyNoor();renderPrayers();fetchTimings()}},1000);
+renderDate();renderDailyNoor();setSuras();renderModes();renderTasbih();renderPrayers();updateBearing();showReaderMode();showQuranAvailability();renderAdhkar();$("fontScale").value=V3.fontScale;v3Font();$("adhanSource").value=read("adhanSource","adhan");callNative("setFullScreenAdhanEnabled",$("adhanFullscreen").checked);readNativeAlarmPermissions();syncNativePrayerCompletion();callNative("setDailyReminderEnabled",$("alertsEnabled").checked&&$("dailyAdhkarAlerts").checked);fetchTimings();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderDailyNoor()});
 if(native())callNative("requestLocationSilently");
 })();
