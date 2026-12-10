@@ -144,6 +144,7 @@ body.mushaf-immersive.night #quran>.mushaf-frame{background:#dcd3b9}
 .study-history{display:grid;gap:7px}
 .study-history-item{border-bottom:1px solid var(--border);padding:7px 2px;font-size:12px;line-height:1.8;color:var(--text)}
 #searchSurah{min-width:130px;max-width:100%;flex:1}
+#searchMatchMode{min-width:130px;max-width:100%;flex:1}
 #searchScope{flex:1;max-width:100%;min-width:130px}
 .study-search-results{display:grid;gap:10px;margin:14px 0}
 .study-search-card{background:var(--card);border:1px solid var(--border);border-radius:17px;padding:14px;overflow:hidden}
@@ -324,6 +325,7 @@ body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
   <div class="row wrap" style="margin-top:11px">
    <select id="searchScope" aria-label="مكان البحث"><option value="quran">داخل نص القرآن</option><option value="tafsir">داخل التفسير الميسّر</option></select>
    <select id="searchSurah" aria-label="تحديد سورة"><option value="0">كل السور</option></select>
+   <select id="searchMatchMode" aria-label="طريقة المطابقة"><option value="phrase">العبارة المتطابقة</option><option value="words">كل الكلمات بأي ترتيب</option></select>
   </div>
   <p class="tiny">يتجاهل البحث التشكيل واختلافات الهمزات في البحث فقط؛ النص القرآني المعروض لا يتغير.</p>
  </div>
