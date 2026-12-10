@@ -87,7 +87,7 @@ public final class AdhanAlertManager {
     }
     public static Notification build(
         Context ctx,String channel,String key,String prayer,long when,String city,String timezone,
-        boolean foreground,PendingIntent stopAction,boolean preview) {
+        boolean foreground,PendingIntent stopAction,boolean preview,boolean triggerFullScreen) {
         createChannel(ctx);
         PendingIntent open=screenIntent(ctx,key,prayer,when,city,timezone,preview);
         Notification.Builder b=Build.VERSION.SDK_INT>=26
@@ -104,14 +104,21 @@ public final class AdhanAlertManager {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(foreground)
             .setAutoCancel(!foreground);
-        if(!preview&&willShowFullScreen(ctx))b.setFullScreenIntent(open,true);
+        if(!preview&&triggerFullScreen&&willShowFullScreen(ctx))b.setFullScreenIntent(open,true);
         if(stopAction!=null)
             b.addAction(new Notification.Action.Builder(
                 android.R.drawable.ic_delete,"إيقاف صوت الأذان",stopAction).build());
         return b.build();
     }
     public static void post(Context ctx,String channel,String key,String prayer,long when,String city,String timezone) {
+        post(ctx,channel,key,prayer,when,city,timezone,true);
+    }
+    public static void postQuiet(Context ctx,String channel,String key,String prayer,long when,String city,String timezone) {
+        post(ctx,channel,key,prayer,when,city,timezone,false);
+    }
+    private static void post(Context ctx,String channel,String key,String prayer,long when,String city,
+                             String timezone,boolean triggerFullScreen) {
         NotificationManager manager=(NotificationManager)ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        manager.notify(notificationId(key),build(ctx,channel,key,prayer,when,city,timezone,false,null,false));
+        manager.notify(notificationId(key),build(ctx,channel,key,prayer,when,city,timezone,false,null,false,triggerFullScreen));
     }
 }
