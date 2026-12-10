@@ -31,6 +31,22 @@ jobs:
              data=conn.read(2000000);print('STATUS',conn.status,'SIZE',len(data),'TYPE',conn.headers.get('content-type'),flush=True)
              if link.endswith('.zip'):
               print('ZIP HEADER',data[:8],flush=True)
+              import hashlib,zipfile,io,sqlite3,tempfile,os
+              print('ZIP SHA256',hashlib.sha256(data).hexdigest(),flush=True)
+              z=zipfile.ZipFile(io.BytesIO(data))
+              print('ZIP CONTENTS',[(x.filename,x.file_size) for x in z.infolist()],flush=True)
+              for item in z.infolist():
+               if not item.filename.endswith(('.db','.sqlite','.sqlite3')):continue
+               with tempfile.NamedTemporaryFile(suffix='.sqlite') as tmp:
+                tmp.write(z.read(item));tmp.flush()
+                con=sqlite3.connect(tmp.name)
+                tables=con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+                for (name,) in tables:
+                 cols=con.execute('PRAGMA table_info("'+name+'")').fetchall()
+                 print('TABLE',name,'COLUMNS',[(c[1],c[2]) for c in cols],flush=True)
+                 print('ROW COUNT',name,con.execute('SELECT COUNT(*) FROM "'+name+'"').fetchone()[0],flush=True)
+                 print('SAMPLE',name,str(con.execute('SELECT * FROM "'+name+'" LIMIT 1').fetchone())[:1200],flush=True)
+                con.close()
               continue
              value=json.loads(data)
              if 'list/ar' in link:
