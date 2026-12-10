@@ -34,6 +34,9 @@ assert(api.normalizeArabic("ٱللَّهُ")===api.normalizeArabic("الله"),"
 assert(api.normalizeArabic("ٱلصَّلَوٰةَ")===api.normalizeArabic("الصلاة"),"Uthmani prayer spelling search failed");
 const klass=study.search("قل هو الله أحد",{scope:"quran",limit:20});
 assert(klass.items.some(r=>r.surah===112&&r.verse===1),"Unvoweled Quran phrase search failed");
+assert(klass.total===1,"Default Quran phrase search must avoid unrelated all-words results");
+assert(study.search("قل هو الله أحد",{scope:"quran",matchMode:"words"}).total>=klass.total,
+ "All-words search mode should be an explicit broadened search");
 const reference=study.search("2:255",{scope:"quran"});
 assert(reference.total===1&&reference.items[0].global===study.get(2,255).global,"Exact verse-reference search failed");
 const verse=study.search("بسم الله الرحمن الرحيم",{scope:"quran",limit:20});
@@ -69,7 +72,7 @@ assert(api.validPosition({...pos,global:0},study)===null,"Corrupted reading refe
 const requiredIds=[
  "homeStudyState","quranLastReadHint","khatmaDays","khatmaStartPage","khatmaActive",
  "khatmaTodayRange","khatmaPercent","khatmaProgress","khatmaHistory","khatmaMarkPage",
- "verseSearch","searchScope","searchSurah","searchCount","searchResults","searchMore",
+ "verseSearch","searchScope","searchSurah","searchMatchMode","searchCount","searchResults","searchMore",
  "tafsirReference","tafsirQuranText","tafsirExplanation","tafsirFootnotes","tafsirAttribution"
 ];
 for(const id of requiredIds)assert(markup.includes('id="'+id+'"'),"HTML control missing "+id);
