@@ -44,8 +44,9 @@ public final class DailyReminderReceiver extends BroadcastReceiver {
         date.set(Calendar.SECOND,0);
         date.set(Calendar.MILLISECOND,0);
         if(date.getTimeInMillis()<=System.currentTimeMillis()+15000)date.add(Calendar.DATE,1);
-        // Daily reminders are deliberately inexact; SCHEDULE_EXACT_ALARM is not required.
-        PrayerScheduler.setAlarm(ctx,manager,date.getTimeInMillis(),pi,false);
+        // Prefer exact wake-up at 8:15 when the user granted alarm permission.
+        // Fall back to an idle-allowed inexact alarm if Android denies it.
+        PrayerScheduler.setAlarm(ctx,manager,date.getTimeInMillis(),pi,true);
     }
     @Override public void onReceive(Context ctx,Intent incoming){
         boolean enabled=ctx.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getBoolean(ENABLED,true);

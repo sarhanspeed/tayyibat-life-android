@@ -59,11 +59,26 @@ html,body{width:100%;overflow-x:hidden}
 .app{width:100%;min-width:0}
 .row>*{min-width:0}
 .quran-toolbar{padding:13px;margin:12px 0}
-.mushaf-frame{background:linear-gradient(160deg,#e5dfca,#f9f5e9);border-radius:22px;border:1px solid #d8ceb1;padding:9px;margin:12px 0 10px;overflow:hidden}
+.mushaf-frame{position:relative;background:linear-gradient(160deg,#e5dfca,#f9f5e9);border-radius:22px;border:1px solid #d8ceb1;padding:9px 17px 9px 9px;margin:12px 0 10px;overflow:hidden}
 .mushaf-pages{display:flex;direction:ltr;align-items:stretch;width:100%;min-height:51vh;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .mushaf-pages::-webkit-scrollbar{display:none}
 .mushaf-slide{flex:0 0 100%;width:100%;min-width:100%;min-height:51vh;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;direction:rtl;display:flex;align-items:stretch;padding:0 2px}
 .mushaf-slide .page{flex:1;max-width:100%;width:100%;overflow-wrap:anywhere}
+.mushaf-slide .page{height:clamp(345px,67dvh,790px);min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mushaf-slide .page::-webkit-scrollbar{display:none}
+.mushaf-pages{touch-action:pan-x pan-y}
+.mushaf-slide{touch-action:pan-x pan-y}
+.mushaf-scrollbar{position:absolute;z-index:3;left:2px;top:17px;bottom:17px;width:15px;display:flex;flex-direction:column;align-items:center;gap:4px;direction:ltr;opacity:.88}
+.mushaf-scroll-arrow{border:0;background:transparent;color:#63776b;font-size:17px;line-height:18px;width:22px;height:26px;padding:0;cursor:pointer;flex-shrink:0}
+.mushaf-scroll-arrow:focus-visible,.mushaf-scroll-track:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.mushaf-scroll-track{width:14px;min-height:30px;flex:1;position:relative;touch-action:none;cursor:pointer}
+.mushaf-scroll-track:before{content:"";position:absolute;left:6px;top:0;bottom:0;width:3px;border-radius:5px;background:#50716d2c}
+.mushaf-scroll-thumb{position:absolute;top:0;left:4px;width:7px;height:50px;background:linear-gradient(180deg,#7a9086,#446d5a);border-radius:12px;box-shadow:0 2px 5px #0d35212b;transition:background-color .15s;pointer-events:none}
+.mushaf-scrollbar.is-idle .mushaf-scroll-track:before{background:#50716d14}
+.mushaf-scrollbar.is-idle .mushaf-scroll-thumb{opacity:.34}
+body.night .mushaf-scroll-thumb{background:linear-gradient(180deg,#dbb974,#b99148)}
+@media(max-width:360px){.mushaf-frame{padding-right:13px}.mushaf-scrollbar{left:0}}
+
 .mushaf-slide .mushaf-page-boundary{display:flex;align-items:center;justify-content:center;opacity:.7}
 .mushaf-pages .page{margin:0;min-height:clamp(390px,60vh,850px);padding:clamp(10px,3vw,25px) clamp(10px,3vw,22px);border:3px double #cab581;border-radius:14px;background:#fffaf0;box-shadow:inset 0 0 0 4px #f6efdf,0 6px 20px #073f2711}
 .mushaf-pages .ayahs{text-align:justify;text-align-last:center;overflow-wrap:anywhere;line-height:2.5}
@@ -110,6 +125,13 @@ body.night .mushaf-pages .page{background:#f9f3e4;color:#243728}
   <div id="quranContent" class="mushaf-pages" dir="ltr" aria-label="معرض صفحات المصحف، اسحب يمينًا ويسارًا">
    <div class="reader-status">جارٍ تجهيز المصحف...</div>
   </div>
+  <aside class="mushaf-scrollbar" id="mushafScrollbar" aria-label="التمرير لأعلى وأسفل داخل صفحة المصحف">
+   <button class="mushaf-scroll-arrow" data-action="mushafScrollUp" aria-label="لأعلى داخل الصفحة" title="أعلى">⌃</button>
+   <div class="mushaf-scroll-track" id="mushafScrollTrack" role="scrollbar" tabindex="0" aria-label="مكان القراءة داخل الصفحة" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <span class="mushaf-scroll-thumb" id="mushafScrollThumb"></span>
+   </div>
+   <button class="mushaf-scroll-arrow" data-action="mushafScrollDown" aria-label="لأسفل داخل الصفحة" title="أسفل">⌄</button>
+  </aside>
  </div>
  <div class="card quran-page-controls">
   <div class="row">
@@ -144,10 +166,15 @@ body.night .mushaf-pages .page{background:#f9f3e4;color:#243728}
 <section class="view" id="prayers" data-view="prayers"><h1>🔔 الأذان والصلوات</h1><p class="lead">حدّد نوع التنبيه لكل صلاة، وعلِّم الفروض التي أديتها بالفعل.</p>
 <div class="card"><div class="row"><b>تفعيل الإشعارات</b><input type="checkbox" id="alertsEnabled" checked></div>
  <div class="divider"></div><div class="row"><span><b>⏰ تنبيه قبل الصلاة بساعة</b><small class="tiny" style="display:block">للفروض التي إشعاراتها مفعلة</small></span><input type="checkbox" id="prePrayerAlerts" checked></div>
- <div class="divider"></div><div class="row"><span><b>🤲 تذكير يومي بحصن المسلم</b><small class="tiny" style="display:block">ذكر صباحي كل يوم عند 8:15</small></span><input type="checkbox" id="dailyAdhkarAlerts" checked></div><div class="divider"></div><div id="prayerModes"></div><div class="divider"></div><label class="label">صوت الأذان</label><select class="full" id="adhanSource"><option value="adhan">الأذان الكامل المضمّن</option><option value="custom">صوت من جهازك</option></select><div style="height:10px"></div><button class="btn alt" data-action="chooseAdhan">🎵 اختيار ملف أذان من الجهاز</button>
+ <div class="divider"></div><div class="row"><span><b>🤲 تذكير يومي بحصن المسلم</b><small class="tiny" style="display:block">ذكر صباحي كل يوم عند 8:15</small></span><input type="checkbox" id="dailyAdhkarAlerts" checked></div>
+ <div class="divider"></div>
+ <div class="row"><span><b>🌙 ظهور شاشة الأذان على شاشة القفل</b><small class="tiny" style="display:block">واجهة الصلاة ووقتها ومكانها وزر «تم أداء الصلاة»</small></span><input type="checkbox" id="adhanFullscreen" checked></div>
+ <p class="tiny" id="alarmPermissionSummary" role="status">افحص صلاحيات الإشعارات والمنبّه وشاشة الأذان.</p>
+ <div class="row wrap"><button class="btn alt" data-action="fullScreenPermission">📲 السماح بواجهة الأذان</button><button class="btn quiet" data-action="previewAdhanScreen">👁️ معاينة الواجهة</button><button class="btn quiet" data-action="refreshAlarmPermission">✓ فحص الصلاحيات</button><button class="btn" data-action="testAdhanInMinute">🧪 اختبار أذان بعد دقيقة</button></div>
+ <div class="divider"></div><div id="prayerModes"></div><div class="divider"></div><label class="label">صوت الأذان</label><select class="full" id="adhanSource"><option value="adhan">الأذان الكامل المضمّن</option><option value="custom">صوت من جهازك</option></select><div style="height:10px"></div><button class="btn alt" data-action="chooseAdhan">🎵 اختيار ملف أذان من الجهاز</button>
 <p class="tiny" id="customAdhanStatus">يمكن اختيار ملف صوت يدعمه هاتفك وسيتم استخدامه للأذان.</p><div class="divider"></div><div class="row wrap"><button class="btn" data-action="permissions">🔔 منح أذونات التنبيه</button><button class="btn alt" data-action="exactAlarms">⏰ ضبط التنبيه الدقيق</button><button class="btn quiet" data-action="testAdhan">▶ تجربة الأذان</button></div><p class="tiny" id="alarmStatus">ستتم جدولة الأذان من مواقيت مدينتك.</p></div>
 <div class="card"><div class="row"><b>صلوات اليوم</b><span class="tiny" id="prayedTotal">0 من 5</span></div><div class="divider"></div><div id="prayerChecks"></div></div>
-<div class="note">«الأذان» يشغّل تسجيلًا صوتيًا أصليًا محفوظًا داخل التطبيق، و«رنّة» تشغّل نغمة إشعار الهاتف، و«اهتزاز» بدون صوت. التنبيه الدقيق يحتاج سماح أندرويد الخاص به، ويمكن أن يتأخر على بعض الأجهزة عند رفضه أو مع قيود البطارية.</div></section>
+<div class="note">«الأذان» يشغّل تسجيلًا صوتيًا أصليًا محفوظًا داخل التطبيق، و«رنّة» تشغّل نغمة إشعار الهاتف، و«اهتزاز» بدون صوت. التنبيه الدقيق يحتاج سماح أندرويد الخاص به، وقد يتأخر عند رفضه أو مع قيود البطارية. ظهور واجهة الأذان تلقائيًا يعتمد على إذن «التنبيهات بملء الشاشة» وسياسات نظام الهاتف؛ عند عدم السماح سيظهر إشعار يمكن فتحه يدويًا. عند إيقاف التطبيق بالقوة من الإعدادات قد يوقف أندرويد المنبهات حتى تفتحه مجددًا.</div></section>
 <section class="view" id="settings" data-view="settings"><h1>⚙️ الإعدادات</h1><p class="lead">تحكم في الموقع والمظهر وطريقة حساب الصلاة والأذونات.</p>
 <div class="card"><div class="section-label">📍 الموقع الجغرافي</div><p class="tiny" id="locationState">المنصورة — افتراضي</p><div class="row wrap"><button class="btn" data-action="locate">تحديد موقعي GPS</button><button class="btn alt" data-action="locationSettings">إعدادات موقع الهاتف</button></div><div class="divider"></div><label class="label">اختيار المدينة بدل GPS</label><select class="full" id="citySelect"><option value="31.0409,31.3785,المنصورة">المنصورة، مصر</option><option value="30.0444,31.2357,القاهرة">القاهرة، مصر</option><option value="31.2001,29.9187,الإسكندرية">الإسكندرية، مصر</option><option value="30.5965,32.2715,الإسماعيلية">الإسماعيلية، مصر</option><option value="21.3891,39.8579,مكة المكرمة">مكة المكرمة، السعودية</option><option value="24.4672,39.6111,المدينة المنورة">المدينة المنورة، السعودية</option></select><div style="height:10px"></div><button class="btn alt" data-action="selectCity">تأكيد المدينة</button></div>
 <div class="card"><label class="label">طريقة حساب المواقيت</label><select class="full" id="methodSelect"><option value="5">الهيئة المصرية العامة للمساحة</option><option value="3">رابطة العالم الإسلامي</option><option value="4">أم القرى — مكة المكرمة</option><option value="2">الجمعية الإسلامية لأمريكا الشمالية</option></select><div style="height:10px"></div><button class="btn" data-action="saveMethod">حفظ وتحديث الأوقات</button><div class="divider"></div><div class="row"><span>الوضع الليلي</span><input type="checkbox" id="night"></div><div class="divider"></div><label class="label">حجم خط التطبيق <span id="appFontSize">100%</span></label><input type="range" id="fontScale" class="font-range" min="85" max="145" step="5" value="100"></div>
@@ -163,7 +190,7 @@ body.night .mushaf-pages .page{background:#f9f3e4;color:#243728}
 </div>
 <div class="card"><div class="section-label">🛡️ أذونات أندرويد</div><button class="btn alt" data-action="permissions">إذن الإشعارات</button> <button class="btn alt" data-action="exactAlarms">إذن المنبهات الدقيقة</button><div style="height:10px"></div><button class="btn quiet" data-action="testTone">اختبار الرنّة</button><p id="permissionStatus" class="tiny">يُطلب كل إذن عند استخدام ميزته.</p></div>
 <div class="card"><div class="section-label">💾 النسخ الاحتياطي</div><p class="tiny">حفظ السبحة والصلوات والمفضلة والإعدادات في ملف JSON أو استرجاعها. لا يتم رفعها لخادم.</p><button class="btn" data-action="exportData">مشاركة نسخة احتياطية</button> <button class="btn alt" data-action="importData">استيراد نسخة</button></div>
-<div class="card"><div class="section-label">عن رحلة المسلم</div><p class="tiny">بواسطة ZIZO • الإصدار 3.3. المصحف والأذكار يعملان دون إنترنت، والتلاوات ومواقيت الصلاة تحتاجان الإنترنت. الأذكار من open-azkar (CC0). الأذان المضمّن بتسجيل مرخّص CC0 من Wikimedia Commons، وتُحفظ بيانات السبحة والصلاة على الجهاز.</p></div></section>
+<div class="card"><div class="section-label">عن رحلة المسلم</div><p class="tiny">بواسطة ZIZO • الإصدار 3.4. المصحف والأذكار يعملان دون إنترنت، والتلاوات ومواقيت الصلاة تحتاجان الإنترنت. الأذكار من open-azkar (CC0). الأذان المضمّن بتسجيل مرخّص CC0 من Wikimedia Commons، وتُحفظ بيانات السبحة والصلاة على الجهاز.</p></div></section>
 <section class="view" id="adhkar" data-view="adhkar"><h1>🤲 الأذكار</h1><p class="lead">مكتبة أذكار الصباح والمساء وبعد الصلاة كاملة وفق المصدر المضمّن، مع عداد وتقدم محفوظ.</p><div class="card"><label class="label">المجموعة</label><select class="full" id="adhkarCategory"><option value="morning">أذكار الصباح</option><option value="evening">أذكار المساء</option><option value="after">أذكار بعد الصلاة</option></select><div style="height:10px"></div><p class="tiny" id="adhkarOverview">يتم تجهيز مكتبة حصن المسلم...</p><div id="adhkarList"></div></div></section>
 <section class="view" id="more" data-view="more"><h1>✨ المزيد</h1><div class="quick"><button class="tile" data-go="settings"><i>⚙️</i><b>الإعدادات</b><small>الخط والمظهر والموقع</small></button><button class="tile" data-go="adhkar"><i>🤲</i><b>الأذكار</b><small>صباحًا ومساءً</small></button><button class="tile" data-go="prayers"><i>🕌</i><b>مواقيت الصلاة</b><small>الأذان وتسجيل الفروض</small></button><button class="tile" data-go="quran"><i>📖</i><b>المفضلة</b><small>القرآن والعلامات</small></button></div></section>
 </main>

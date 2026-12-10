@@ -1,74 +1,116 @@
 package com.zizo.muslim;
 
+import android.Manifest;
 import android.app.Service;
 import android.app.Notification;
 import android.app.NotificationManager;
-import android.app.NotificationChannel;
-import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.AssetFileDescriptor;
 import android.media.MediaPlayer;
 import android.media.AudioAttributes;
+import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
+import android.app.PendingIntent;
 
-public class AdhanService extends Service {
+/**
+ * Real foreground adhan alarm playback. The high-importance foreground alarm
+ * notification can open AdhanAlertActivity through Android's full-screen intent
+ * mechanism if the device/user grants it. Never calls startActivity() from background.
+ */
+public final class AdhanService extends Service {
     public static final String ACTION_PLAY="com.zizo.muslim.ADHAN_PLAY";
     public static final String ACTION_STOP="com.zizo.muslim.ADHAN_STOP";
-    private static final String CH="adhan_foreground_v2";
-    private static final int ID=6201;
+    private static final int FOREGROUND_ID=6201;
     private MediaPlayer player;
-    public static void createChannel(android.content.Context context){
-        if(Build.VERSION.SDK_INT>=26){
-            NotificationChannel channel=new NotificationChannel(CH,"الأذان الكامل",NotificationManager.IMPORTANCE_LOW);
-            channel.setSound(null,null);
-            ((NotificationManager)context.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(channel);
-        }
+    private String prayer,key,city,timezone;
+    private long when;
+    private boolean preview,screenTest,completed=false;
+
+    public static void createChannel(android.content.Context ctx){
+        AdhanAlertManager.createChannel(ctx);
     }
     @Override public void onCreate(){super.onCreate();createChannel(this);}
+    private PendingIntent stopAction(){
+        Intent stop=new Intent(this,AdhanService.class).setAction(ACTION_STOP);
+        return PendingIntent.getService(this,6002,stop,
+            PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    }
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         if(intent==null)return START_NOT_STICKY;
-        if(ACTION_STOP.equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}
-        String prayer=intent.getStringExtra("prayer");
+        if(ACTION_STOP.equals(intent.getAction())){
+            completed=false;stopSelf();return START_NOT_STICKY;
+        }
+        if(!ACTION_PLAY.equals(intent.getAction()))return START_NOT_STICKY;
+        prayer=intent.getStringExtra("prayer");
+        key=intent.getStringExtra("prayer_key");
+        city=intent.getStringExtra("city");
+        timezone=intent.getStringExtra("timezone");
+        when=intent.getLongExtra("scheduled_at",System.currentTimeMillis());
         if(prayer==null)prayer="الصلاة";
-        startForeground(ID,makeNotification(prayer));
-        if(player!=null){player.release();player=null;}
+        if(when<=0)when=System.currentTimeMillis();
+        preview=intent.getBooleanExtra("preview",false)||!PrayerCompletionStore.isPrayerKey(key);
+        screenTest=intent.getBooleanExtra("screen_test",false);
+        completed=false;
+
+        Notification foreground=AdhanAlertManager.build(
+            this,AdhanAlertManager.CHANNEL,key,prayer,when,city,timezone,
+            true,stopAction(),preview,!preview||screenTest);
+        try{startForeground(FOREGROUND_ID,foreground);}
+        catch(Exception ex){stopSelf();return START_NOT_STICKY;}
+        releasePlayer();
         try{
             player=new MediaPlayer();
-            player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            player.setWakeMode(getApplicationContext(),android.os.PowerManager.PARTIAL_WAKE_LOCK);
+            player.setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             String source=getSharedPreferences("rihlat_audio",MODE_PRIVATE).getString("adhan_source","adhan");
             String soundUri=getSharedPreferences("rihlat_audio",MODE_PRIVATE).getString("adhan_uri",null);
-            boolean custom="custom".equals(source)&&soundUri!=null&&soundUri.startsWith("content://");
-            if(custom){
-                try {
-                    player.setDataSource(this,android.net.Uri.parse(soundUri));
-                }catch(Exception e){
-                    android.content.res.AssetFileDescriptor audio=getResources().openRawResourceFd(R.raw.adhan);
-                    player.setDataSource(audio.getFileDescriptor(),audio.getStartOffset(),audio.getLength());
-                    audio.close();
-                }
-            }else{
-                android.content.res.AssetFileDescriptor audio=getResources().openRawResourceFd(R.raw.adhan);
-                player.setDataSource(audio.getFileDescriptor(),audio.getStartOffset(),audio.getLength());
-                audio.close();
-            }
-            player.prepare();
-            player.setOnCompletionListener(p->stopSelf());
-            player.setOnErrorListener((p,what,extra)->{stopSelf();return true;});
-            player.start();
-        }catch(Exception e){stopSelf();}
+            if("custom".equals(source)&&soundUri!=null&&soundUri.startsWith("content://")){
+                try{player.setDataSource(this,Uri.parse(soundUri));}
+                catch(Exception e){usePackagedAdhan();}
+            }else usePackagedAdhan();
+            player.setOnPreparedListener(MediaPlayer::start);
+            player.setOnCompletionListener(p->{
+                completed=true;
+                retainEventNotification();
+                stopSelf();
+            });
+            player.setOnErrorListener((p,what,extra)->{
+                retainEventNotification();
+                stopSelf();return true;
+            });
+            player.prepareAsync();
+        }catch(Exception e){
+            retainEventNotification();
+            stopSelf();
+        }
         return START_NOT_STICKY;
     }
-    private Notification makeNotification(String prayer){
-        Intent open=new Intent(this,RihlatMainActivity.class);
-        PendingIntent pi=PendingIntent.getActivity(this,6001,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        Intent stop=new Intent(this,AdhanService.class);stop.setAction(ACTION_STOP);
-        PendingIntent stopPI=PendingIntent.getService(this,6002,stop,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CH):new Notification.Builder(this);
-        return b.setContentTitle("حان الآن موعد "+prayer).setContentText("يُرفع الآن الأذان • رحلة المسلم")
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentIntent(pi).setOngoing(true).setCategory(Notification.CATEGORY_ALARM)
-            .addAction(new Notification.Action.Builder(android.R.drawable.ic_delete,"إيقاف الأذان",stopPI).build()).build();
+    private void usePackagedAdhan() throws Exception {
+        try(AssetFileDescriptor audio=getResources().openRawResourceFd(R.raw.adhan)){
+            if(audio==null)throw new Exception("Adhan resource missing");
+            player.setDataSource(audio.getFileDescriptor(),audio.getStartOffset(),audio.getLength());
+        }
     }
-    @Override public void onDestroy(){if(player!=null){try{player.stop();}catch(Exception ignored){}player.release();player=null;}super.onDestroy();}
-    @Override public IBinder onBind(Intent i){return null;}
+    private void retainEventNotification(){
+        if(preview || !PrayerCompletionStore.isPrayerKey(key))return;
+        if(Build.VERSION.SDK_INT>=33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
+        try{
+            AdhanAlertManager.postQuiet(this,AdhanAlertManager.CHANNEL,key,prayer,when,city,timezone);
+        }catch(Exception ignored){}
+    }
+    private void releasePlayer(){
+        if(player!=null){
+            try{player.reset();player.release();}catch(Exception ignored){}
+            player=null;
+        }
+    }
+    @Override public void onDestroy(){
+        releasePlayer();super.onDestroy();
+    }
+    @Override public IBinder onBind(Intent intent){return null;}
 }
