@@ -74,7 +74,7 @@ public final class AdhanAlertManager {
     }
     public static PendingIntent screenIntent(Context ctx,String key,String prayer,long when,String city,String timezone,boolean preview){
         Intent i=new Intent(ctx,AdhanAlertActivity.class);
-        i.setAction("com.zizo.muslim.OPEN_ADHAN_"+notificationId(key));
+        i.setAction("com.zizo.muslim.OPEN_ADHAN_"+notificationId(key)+"_"+when+"_"+preview);
         i.putExtra(EXTRA_KEY,key);
         i.putExtra(EXTRA_PRAYER,prayer);
         i.putExtra(EXTRA_WHEN,when);
