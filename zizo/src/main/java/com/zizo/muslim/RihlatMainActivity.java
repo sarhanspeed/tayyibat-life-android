@@ -251,6 +251,10 @@ public class RihlatMainActivity extends Activity {
         @JavascriptInterface public String getAlarmPermissionState(){
             return alarmPermissionsJson();
         }
+        @JavascriptInterface public void setPrayerDoneToday(String key,boolean done){
+            if(PrayerCompletionStore.isPrayerKey(key))
+                PrayerCompletionStore.setToday(RihlatMainActivity.this,key,done);
+        }
         @JavascriptInterface public String getCompletedPrayers(){
             return PrayerCompletionStore.todayJson(RihlatMainActivity.this);
         }
