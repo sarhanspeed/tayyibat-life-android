@@ -189,6 +189,18 @@ public class RihlatMainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFICATION_PERMISSION);
         }else js("window.onAlarmStatus("+jsonString("إشعارات الصلاة مسموحة على هذا الجهاز")+")");
     }
+    private String alarmPermissionsJson(){
+        boolean notifications=Build.VERSION.SDK_INT<33||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED;
+        JSONObject payload=new JSONObject();
+        try{
+            payload.put("notifications",notifications);
+            payload.put("exact",PrayerScheduler.hasExactPermission(this));
+            payload.put("fullScreenPermission",AdhanAlertManager.permissionGranted(this));
+            payload.put("fullScreenEnabled",AdhanAlertManager.wantsFullScreen(this));
+        }catch(Exception ignored){}
+        return payload.toString();
+    }
     private void openExactAlarmSettings(){
         if(Build.VERSION.SDK_INT>=31){
             AlarmManager alarms=(AlarmManager)getSystemService(ALARM_SERVICE);
@@ -227,6 +239,33 @@ public class RihlatMainActivity extends Activity {
             runOnUiThread(()->startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
         }
         @JavascriptInterface public void requestNotificationPermission(){runOnUiThread(()->requestNotifications());}
+        @JavascriptInterface public void setFullScreenAdhanEnabled(boolean enabled){
+            runOnUiThread(()->{
+                AdhanAlertManager.setFullScreen(RihlatMainActivity.this,enabled);
+                js("window.onNativeAlarmPermissionState("+alarmPermissionsJson()+")");
+            });
+        }
+        @JavascriptInterface public void requestFullScreenAdhanPermission(){
+            runOnUiThread(()->AdhanAlertManager.openPermissionSettings(RihlatMainActivity.this));
+        }
+        @JavascriptInterface public String getAlarmPermissionState(){
+            return alarmPermissionsJson();
+        }
+        @JavascriptInterface public String getCompletedPrayers(){
+            return PrayerCompletionStore.todayJson(RihlatMainActivity.this);
+        }
+        @JavascriptInterface public void previewAdhanScreen(){
+            runOnUiThread(()->{
+                Intent preview=new Intent(RihlatMainActivity.this,AdhanAlertActivity.class);
+                preview.putExtra(AdhanAlertManager.EXTRA_KEY,"Fajr");
+                preview.putExtra(AdhanAlertManager.EXTRA_PRAYER,"الفجر");
+                preview.putExtra(AdhanAlertManager.EXTRA_WHEN,System.currentTimeMillis());
+                preview.putExtra(AdhanAlertManager.EXTRA_CITY,"معاينة • رحلة المسلم");
+                preview.putExtra(AdhanAlertManager.EXTRA_TIMEZONE,"");
+                preview.putExtra(AdhanAlertManager.EXTRA_PREVIEW,true);
+                startActivity(preview);
+            });
+        }
         @JavascriptInterface public void setDailyReminderEnabled(boolean enabled){
             runOnUiThread(()->DailyReminderReceiver.plan(RihlatMainActivity.this,enabled));
         }
@@ -388,6 +427,8 @@ public class RihlatMainActivity extends Activity {
         if(compass!=null&&compassEnabled)compass.start();
         if(web!=null)web.onResume();
         if(PrayerScheduler.hasSavedSchedule(this))PrayerScheduler.restore(this);
+        js("window.onNativePrayerCompletion && window.onNativePrayerCompletion("+PrayerCompletionStore.todayJson(this)+")");
+        js("window.onNativeAlarmPermissionState && window.onNativeAlarmPermissionState("+alarmPermissionsJson()+")");
     }
     @Override protected void onPause(){
         if(compass!=null)compass.stop();
