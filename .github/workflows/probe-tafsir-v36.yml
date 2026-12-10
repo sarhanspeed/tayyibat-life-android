@@ -1,0 +1,47 @@
+name: Probe official QuranEnc tafsir metadata and data schema
+on:
+  push:
+    branches: [rihlat-v3-6-khatma-tafsir-search]
+    paths: ['.github/workflows/probe-tafsir-v36.yml']
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect QuranEnc official Arabic Al-Muyassar edition
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import urllib.request,json,urllib.error
+          links=[
+          'https://quranenc.com/api/v1/translations/list/ar',
+          'https://quranenc.com/api/v1/translation/sura/arabic_moyassar/1',
+          'https://quranenc.com/api/v1/translation/sura/arabic_moyassar/112',
+          'https://quranenc.com/downloads/sqlite/arabic_moyassar.zip'
+          ]
+          for link in links:
+           print('SOURCE',link,flush=True)
+           try:
+            req=urllib.request.Request(link,headers={'Accept':'application/json','User-Agent':'RihlatMuslim/3.6 official-tafsir-validator'})
+            with urllib.request.urlopen(req,timeout=25) as conn:
+             data=conn.read(2000000);print('STATUS',conn.status,'SIZE',len(data),'TYPE',conn.headers.get('content-type'),flush=True)
+             if link.endswith('.zip'):
+              print('ZIP HEADER',data[:8],flush=True)
+              continue
+             value=json.loads(data)
+             if 'list/ar' in link:
+              print('LIST ROOT KEYS',list(value) if isinstance(value,dict) else type(value))
+              entries=value.get('translations',[]) if isinstance(value,dict) else value
+              print('EDITION',json.dumps([x for x in entries if x.get('key')=='arabic_moyassar'],ensure_ascii=False)[:2500])
+             else:
+              print('SURAH ROOT',list(value) if isinstance(value,dict) else type(value))
+              for key in ('result','data','verses','translations'):
+               v=value.get(key) if isinstance(value,dict) else None
+               if isinstance(v,list):print('ITEMS',key,len(v),'FIRST',json.dumps(v[0],ensure_ascii=False)[:900])
+              print('TOP PREVIEW',json.dumps(value,ensure_ascii=False)[:500])
+           except Exception as error:print('ERROR',type(error).__name__,str(error)[:500],flush=True)
+          PY
