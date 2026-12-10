@@ -184,8 +184,12 @@ public final class PrayerScheduler {
                 alarm.cancel(main);alarm.cancel(before);
                 if(!enabled||"off".equals(mode)||when<=0)continue;
                 if(when>now+1000){
-                    PendingIntent show=AdhanAlertManager.screenIntent(
-                        ctx,key,NAMES[i],when,city,timezone,false);
+                    // Tapping Android's upcoming-alarm indicator opens the normal
+                    // application, not the "adhan is happening now" screen early.
+                    Intent openApp=new Intent(ctx,RihlatMainActivity.class);
+                    openApp.setAction("com.zizo.muslim.VIEW_UPCOMING_ALARM_"+mainId);
+                    PendingIntent show=PendingIntent.getActivity(ctx,mainId+4000,openApp,
+                        PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
                     setAlarm(ctx,alarm,when,main,true,"adhan".equals(mode),show);
                     scheduled++;
                 }
