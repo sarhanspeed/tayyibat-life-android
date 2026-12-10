@@ -175,7 +175,7 @@ function renderKhatma(){
   :"من الصفحة "+Math.min(st.fromPage,target)+" إلى الصفحة "+target);
  text("khatmaAdvice",st.completed?"تم حفظ إنجاز الختمة في جهازك."
   :st.late?"متأخر عن الجدول؛ المطلوب لتعويض التأخير اليوم: "+st.pendingToday+" صفحة."
-  :"الورد الأساسي "+st.pagesPerDay+" صفحة في اليوم. الإنجاز لا يُسجّل إلا بتأكيدك.");
+  :"ورد اليوم "+st.dailyPages+" صفحة (متوسط "+st.pagesPerDay+" صفحة يوميًا). الإنجاز لا يُسجّل إلا بتأكيدك.");
  text("khatmaScheduleState",st.completed?"مبروك إكمال 604 صفحات."
   :"متبقّي "+st.daysLeft+" يوم من الخطة • المعدل المطلوب الآن "+st.neededPerDay+" صفحة يوميًا.");
  $("khatmaMarkPage").min=String(KhatmaPlan.startPage);
