@@ -26,7 +26,7 @@ public final class AdhanService extends Service {
     private MediaPlayer player;
     private String prayer,key,city,timezone;
     private long when;
-    private boolean preview,completed=false;
+    private boolean preview,screenTest,completed=false;
 
     public static void createChannel(android.content.Context ctx){
         AdhanAlertManager.createChannel(ctx);
@@ -51,11 +51,12 @@ public final class AdhanService extends Service {
         if(prayer==null)prayer="الصلاة";
         if(when<=0)when=System.currentTimeMillis();
         preview=intent.getBooleanExtra("preview",false)||!PrayerCompletionStore.isPrayerKey(key);
+        screenTest=intent.getBooleanExtra("screen_test",false);
         completed=false;
 
         Notification foreground=AdhanAlertManager.build(
             this,AdhanAlertManager.CHANNEL,key,prayer,when,city,timezone,
-            true,stopAction(),preview,!preview);
+            true,stopAction(),preview,!preview||screenTest);
         try{startForeground(FOREGROUND_ID,foreground);}
         catch(Exception ex){stopSelf();return START_NOT_STICKY;}
         releasePlayer();
