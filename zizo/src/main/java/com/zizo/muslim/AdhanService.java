@@ -55,7 +55,7 @@ public final class AdhanService extends Service {
 
         Notification foreground=AdhanAlertManager.build(
             this,AdhanAlertManager.CHANNEL,key,prayer,when,city,timezone,
-            true,stopAction(),preview);
+            true,stopAction(),preview,!preview);
         try{startForeground(FOREGROUND_ID,foreground);}
         catch(Exception ex){stopSelf();return START_NOT_STICKY;}
         releasePlayer();
@@ -99,7 +99,7 @@ public final class AdhanService extends Service {
         if(Build.VERSION.SDK_INT>=33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
         try{
-            AdhanAlertManager.post(this,AdhanAlertManager.CHANNEL,key,prayer,when,city,timezone);
+            AdhanAlertManager.postQuiet(this,AdhanAlertManager.CHANNEL,key,prayer,when,city,timezone);
         }catch(Exception ignored){}
     }
     private void releasePlayer(){
