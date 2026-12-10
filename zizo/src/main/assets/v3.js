@@ -226,8 +226,8 @@ function renderStudySearch(append){
   text("searchCount",studyError);$("searchMore").hidden=true;return;
  }
  if(query.length<2){text("searchCount","اكتب كلمة عربية أو عبارة، أو مرجع مثل 2:255");$("searchMore").hidden=true;return}
- const scope=$("searchScope").value,surah=Number($("searchSurah").value)||0;
- const page=StudyIndex.search(query,{scope,surah,offset:append?searchVisibleCount:0,limit:20});
+ const scope=$("searchScope").value,surah=Number($("searchSurah").value)||0,matchMode=$("searchMatchMode").value;
+ const page=StudyIndex.search(query,{scope,surah,matchMode,offset:append?searchVisibleCount:0,limit:20});
  const numberShown=append?searchVisibleCount+page.items.length:page.items.length;
  text("searchCount",page.total+" نتيجة في "+(scope==="tafsir"?"التفسير الميسّر":"نص القرآن")+
   " • عرض "+numberShown);
@@ -239,7 +239,7 @@ function renderStudySearch(append){
  page.items.forEach(item=>{
   const box=document.createElement("article");box.className="study-search-card";
   const head=document.createElement("h3");
-  head.textContent="سورة "+item.surahName+" • آية "+item.verse+" • صفحة "+item.page;
+  head.textContent=headingSura(item.surah)+" • آية "+item.verse+" • صفحة "+item.page;
   const line=document.createElement("p");line.dir="rtl";line.textContent=item.text;
   const actions=document.createElement("div");actions.className="row wrap";
   const open=document.createElement("button");open.className="btn";
@@ -260,7 +260,7 @@ function showVerseTafsir(global,from){
  if(from)tafsirReturnView=from;
  else if(S.mode!=="tafsir")tafsirReturnView=S.mode;
  currentTafsirGlobal=item.global;
- text("tafsirReference","سورة "+item.surahName+" • الآية "+item.verse+" • صفحة "+item.page);
+ text("tafsirReference",headingSura(item.surah)+" • الآية "+item.verse+" • صفحة "+item.page);
  text("tafsirQuranText","﴿ "+item.text+" ﴾");
  // Verbatim tafsir and footnotes, no AI paraphrase, truncation or HTML injection.
  text("tafsirExplanation",item.tafsir);
@@ -1007,6 +1007,7 @@ $("verseSearch").addEventListener("input",()=>{
 });
 $("searchScope").addEventListener("change",()=>renderStudySearch(false));
 $("searchSurah").addEventListener("change",()=>renderStudySearch(false));
+$("searchMatchMode").addEventListener("change",()=>renderStudySearch(false));
 $("verseSearch").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();renderStudySearch(false)}});
 
 window.onAlarmStatus=s=>text("alarmStatus",s);
