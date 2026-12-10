@@ -674,6 +674,7 @@ case"permissions":if(!callNative("requestNotificationPermission"))toast("من ا
 case"exactAlarms":if(!callNative("requestExactAlarmPermission"))toast("اذهب إلى الإعدادات لتفعيل المنبهات");break;
 case"fullScreenPermission":if(!callNative("requestFullScreenAdhanPermission"))toast("هذا الإذن متاح داخل تطبيق أندرويد فقط");break;
 case"previewAdhanScreen":if(!callNative("previewAdhanScreen"))toast("المعاينة متاحة داخل تطبيق أندرويد");break;
+case"testAdhanInMinute":if(!callNative("scheduleAdhanTestInMinute"))toast("اختبار الأذان متاح داخل تطبيق أندرويد");break;
 case"refreshAlarmPermission":readNativeAlarmPermissions();break;
 case"testAdhan":if(!callNative("testAdhan"))toast("تجربة الأذان متاحة في تطبيق أندرويد");break;
 case"testTone":if(!callNative("testTone"))toast("نغمة الاختبار متاحة في تطبيق أندرويد");break;
