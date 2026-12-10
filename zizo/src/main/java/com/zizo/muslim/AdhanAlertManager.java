@@ -104,7 +104,7 @@ public final class AdhanAlertManager {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(foreground)
             .setAutoCancel(!foreground);
-        if(!preview&&triggerFullScreen&&willShowFullScreen(ctx))b.setFullScreenIntent(open,true);
+        if(triggerFullScreen&&willShowFullScreen(ctx))b.setFullScreenIntent(open,true);
         if(stopAction!=null)
             b.addAction(new Notification.Action.Builder(
                 android.R.drawable.ic_delete,"إيقاف صوت الأذان",stopAction).build());
