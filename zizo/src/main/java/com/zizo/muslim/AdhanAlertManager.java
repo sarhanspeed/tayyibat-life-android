@@ -87,9 +87,9 @@ public final class AdhanAlertManager {
     }
     public static Notification build(
         Context ctx,String channel,String key,String prayer,long when,String city,String timezone,
-        boolean foreground,PendingIntent stopAction) {
+        boolean foreground,PendingIntent stopAction,boolean preview) {
         createChannel(ctx);
-        PendingIntent open=screenIntent(ctx,key,prayer,when,city,timezone,false);
+        PendingIntent open=screenIntent(ctx,key,prayer,when,city,timezone,preview);
         Notification.Builder b=Build.VERSION.SDK_INT>=26
             ?new Notification.Builder(ctx,channel)
             :new Notification.Builder(ctx);
@@ -104,7 +104,7 @@ public final class AdhanAlertManager {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(foreground)
             .setAutoCancel(!foreground);
-        if(willShowFullScreen(ctx))b.setFullScreenIntent(open,true);
+        if(!preview&&willShowFullScreen(ctx))b.setFullScreenIntent(open,true);
         if(stopAction!=null)
             b.addAction(new Notification.Action.Builder(
                 android.R.drawable.ic_delete,"إيقاف صوت الأذان",stopAction).build());
@@ -112,6 +112,6 @@ public final class AdhanAlertManager {
     }
     public static void post(Context ctx,String channel,String key,String prayer,long when,String city,String timezone) {
         NotificationManager manager=(NotificationManager)ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        manager.notify(notificationId(key),build(ctx,channel,key,prayer,when,city,timezone,false,null));
+        manager.notify(notificationId(key),build(ctx,channel,key,prayer,when,city,timezone,false,null,false));
     }
 }
