@@ -60,12 +60,13 @@
    const terms=needle.split(" ").filter(Boolean);
    const surahFilter=clamp(opts.surah||0,0,114);
    const searchTafsir=opts.scope==="tafsir";
+   const allowAllWords=opts.matchMode==="words";
    const exact=[],loose=[];
    for(const row of rows){
     if(surahFilter&&row.surah!==surahFilter)continue;
     const source=searchTafsir?row.normalizedTafsir:row.normalizedVerse;
     if(source.includes(needle))exact.push(row);
-    else if(terms.length>1&&terms.every(x=>source.includes(x)))loose.push(row);
+    else if(allowAllWords&&terms.length>1&&terms.every(x=>source.includes(x)))loose.push(row);
    }
    const total=exact.length+loose.length;
    return {total,items:exact.concat(loose).slice(offset,offset+limit),query:raw};
