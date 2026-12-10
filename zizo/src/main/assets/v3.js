@@ -136,6 +136,61 @@ function showReaderMode(){
  * to the next Mushaf page; all Arabic page CONTENT remains RTL.
  */
 const mushafGallery={rebuilding:false,touching:false,settleTimer:null};
+
+/* Separate vertical reading inside each Mushaf page from horizontal page swipes.
+ * The slim rail from the reference image tracks scrollTop and can be dragged. */
+function currentMushafPage(){
+ return $("quranContent").querySelector(".mushaf-slide:nth-child(2) .page");
+}
+function syncMushafRail(){
+ const page=currentMushafPage(),rail=$("mushafScrollbar"),track=$("mushafScrollTrack"),thumb=$("mushafScrollThumb");
+ if(!page||!rail||!track||!thumb)return;
+ const max=Math.max(0,page.scrollHeight-page.clientHeight);
+ const trackHeight=track.clientHeight||1;
+ const thumbHeight=Math.max(25,Math.min(trackHeight,max?trackHeight*page.clientHeight/page.scrollHeight:trackHeight));
+ const progress=max?Math.min(1,Math.max(0,page.scrollTop/max)):0;
+ thumb.style.height=thumbHeight+"px";
+ thumb.style.transform="translateY("+Math.round(progress*(trackHeight-thumbHeight))+"px)";
+ track.setAttribute("aria-valuenow",String(Math.round(progress*100)));
+ rail.classList.toggle("is-idle",max<2);
+}
+function scrollMushafVertically(amount){
+ const page=currentMushafPage();if(!page)return;
+ page.scrollBy({top:amount,behavior:"smooth"});
+}
+(function installMushafRail(){
+ const track=$("mushafScrollTrack");
+ let dragging=false,pointerId=null;
+ function moveTo(clientY){
+  const page=currentMushafPage();if(!page)return;
+  const rect=track.getBoundingClientRect(),thumb=$("mushafScrollThumb");
+  const thumbH=thumb.getBoundingClientRect().height;
+  const fraction=Math.max(0,Math.min(1,(clientY-rect.top-thumbH/2)/Math.max(1,rect.height-thumbH)));
+  page.scrollTop=Math.round(fraction*Math.max(0,page.scrollHeight-page.clientHeight));
+  syncMushafRail();
+ }
+ track.addEventListener("pointerdown",event=>{
+  dragging=true;pointerId=event.pointerId;
+  try{track.setPointerCapture(pointerId)}catch(_){}
+  moveTo(event.clientY);event.preventDefault();
+ });
+ track.addEventListener("pointermove",event=>{if(dragging&&event.pointerId===pointerId){moveTo(event.clientY);event.preventDefault()}});
+ function end(event){if(dragging&&event.pointerId===pointerId){dragging=false;pointerId=null}}
+ track.addEventListener("pointerup",end);track.addEventListener("pointercancel",end);
+ track.addEventListener("keydown",event=>{
+  const page=currentMushafPage();if(!page)return;
+  let top=null;
+  if(event.key==="ArrowDown")top=page.scrollTop+90;
+  if(event.key==="ArrowUp")top=page.scrollTop-90;
+  if(event.key==="PageDown")top=page.scrollTop+page.clientHeight*.8;
+  if(event.key==="PageUp")top=page.scrollTop-page.clientHeight*.8;
+  if(event.key==="Home")top=0;
+  if(event.key==="End")top=page.scrollHeight;
+  if(top!==null){page.scrollTop=top;event.preventDefault()}
+ });
+ window.addEventListener("resize",()=>requestAnimationFrame(syncMushafRail),{passive:true});
+})();
+
 function slideAyahs(pageNumber,kind,surahAyahs,activeAyahs){
  if(pageNumber<1||pageNumber>604)return null;
  if(kind==="surah"){
@@ -223,7 +278,10 @@ function renderQuranAyahs(ayahs,kind){
  showReaderMode();
  if(!V3.selectedAyah||!V3.ayahCache.has(V3.selectedAyah.number))V3.selectedAyah=active[0];
  textAyahInfo();
+ const activePage=currentMushafPage();
+ if(activePage)activePage.addEventListener("scroll",syncMushafRail,{passive:true});
  resetMushafGallery();
+ requestAnimationFrame(syncMushafRail);
 }
 function flipPage(direction){
  if(direction!==1&&direction!==-1)return;
@@ -473,6 +531,8 @@ case"loadSurah":V3.readerMode="surah";store("readerMode","surah");loadSurah();br
 case"pageMode":V3.readerMode="page";store("readerMode","page");loadPage(V3.page);break;
 case"surahMode":V3.readerMode="surah";store("readerMode","surah");loadSurah();break;
 case"prevMushafPage":flipPage(-1);break;
+case"mushafScrollUp":scrollMushafVertically(-Math.max(160,currentMushafPage()?.clientHeight*.65||160));break;
+case"mushafScrollDown":scrollMushafVertically(Math.max(160,currentMushafPage()?.clientHeight*.65||160));break;
 case"nextMushafPage":flipPage(1);break;
 case"jumpPage":loadPage($("pageJump").value);break;
 case"playSelectedAyah":playVerse(false);break;
