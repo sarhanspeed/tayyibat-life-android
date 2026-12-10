@@ -666,8 +666,9 @@ function renderQuranAyahs(ayahs,kind){
  if(activePage)activePage.addEventListener("scroll",()=>{
   syncMushafRail();queueRememberVisibleAyah();
  },{passive:true});
- if(V3.selectedAyah&&(!lastReading||lastReading.page!==V3.page))
-  rememberReading(V3.selectedAyah,0);
+ // Initial/re-rendered UI must not overwrite a saved reading position.
+ // The position changes only after user navigation, selection or scrolling.
+ if(V3.selectedAyah&&!lastReading)rememberReading(V3.selectedAyah,0);
  resetMushafGallery();
  requestAnimationFrame(syncMushafRail);
 }
@@ -686,6 +687,10 @@ function flipPage(direction){
    S.suraId=nextAyahs[0].surah.number;persist();$("surahSelect").value=S.suraId;
    renderQuranAyahs(nextAyahs,"page");
   }else loadPage(next);
+ }
+ if(V3.page===next){
+  const first=quranFromDevice("page",next)?.[0];
+  if(first)rememberReading(first,0);
  }
 }
 function settleMushafGallery(){
