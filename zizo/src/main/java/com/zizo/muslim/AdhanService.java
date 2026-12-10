@@ -61,6 +61,7 @@ public final class AdhanService extends Service {
         releasePlayer();
         try{
             player=new MediaPlayer();
+            player.setWakeMode(getApplicationContext(),android.os.PowerManager.PARTIAL_WAKE_LOCK);
             player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
