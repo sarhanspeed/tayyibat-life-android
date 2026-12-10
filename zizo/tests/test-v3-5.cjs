@@ -7,7 +7,7 @@ const android=fs.readFileSync(path.join(__dirname,"../src/main/java/com/zizo/mus
 const gradle=fs.readFileSync(path.join(__dirname,"../build.gradle"),"utf8");
 function has(src,x,message){assert(src.includes(x),message||"Missing "+x)}
 has(gradle,"applicationId 'com.zizo.rihlat.v31'","Do not create another app");
-has(gradle,"versionCode 8","V3.5 must be a new version");
+has(gradle,"versionCode 9","V3.5 must be a new version");
 for(const id of ["dailyNoorText","dailyNoorDate","dailyNoorSource","dailyNoorOpen",
                  "enterMushafFullscreen","mushafFullscreenBar","mushafFullscreenBottom",
                  "mushafFullscreenPage","quranContent","mushafScrollbar"]){

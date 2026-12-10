@@ -1,0 +1,236 @@
+name: Verify Rihlat Muslim V3.6 Khatma and Official Tafsir Search
+
+on:
+  push:
+    branches:
+      - rihlat-v3-2-inplace-update
+      - rihlat-v3-1-quran-compass-fix
+      - rihlat-v3-6-khatma-tafsir-search
+    paths:
+      - 'zizo/**'
+      - '.github/workflows/build-rihlat-v3-6.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rihlat-v3-6-build
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Quran, adhkar, Android build and signing compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RIHLAT_KEYSTORE_B64: ${{ secrets.RIHLAT_KEYSTORE_B64 }}
+      RIHLAT_KEYSTORE_PASSWORD: ${{ secrets.RIHLAT_KEYSTORE_PASSWORD }}
+      RIHLAT_KEY_ALIAS: ${{ secrets.RIHLAT_KEY_ALIAS }}
+      RIHLAT_KEY_PASSWORD: ${{ secrets.RIHLAT_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Bundle and validate the complete offline Quran
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 zizo/scripts/prepare_quran.py
+          node --check zizo/src/main/assets/quran-data.js
+          node --check zizo/src/main/assets/quran-reader.js
+          node zizo/tests/test-offline-quran.cjs
+
+      - name: Bundle SHA256-pinned official QuranEnc Al-Muyassar V1.0.1 tafsir (6,236 verses)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 zizo/scripts/prepare_tafsir.py
+          node --check zizo/src/main/assets/tafsir-data.js
+          node --check zizo/src/main/assets/quran-study.js
+
+      - name: Bundle the complete 3 adhkar sections (CC0, pinned dataset)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 zizo/scripts/prepare_adhkar.py
+          node --check zizo/src/main/assets/adhkar-data.js
+
+      - name: Clean and normalize open-licensed Adhan audio
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p zizo/src/main/res/raw
+          curl --fail --location --silent --show-error --retry 4 --retry-all-errors \
+            --connect-timeout 15 --max-time 120 \
+            'https://upload.wikimedia.org/wikipedia/commons/e/e7/Adhan.ogg' \
+            -o /tmp/rihlat-original-adhan.ogg
+          test "$(wc -c < /tmp/rihlat-original-adhan.ogg)" -gt 100000
+          file /tmp/rihlat-original-adhan.ogg | grep -iq Ogg
+          # GitHub's runner may not include ffmpeg by default.
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          # Preserve the original licensed recording; reduce rumble, hiss and
+          # excessive volume differences. Filtering cannot restore lost detail.
+          ffmpeg -nostdin -hide_banner -loglevel error -y \
+            -i /tmp/rihlat-original-adhan.ogg \
+            -af 'highpass=f=90,lowpass=f=6500,afftdn=nr=10:nf=-40,loudnorm=I=-18:TP=-2:LRA=11' \
+            -ar 44100 -ac 1 -c:a libvorbis -q:a 5 \
+            zizo/src/main/res/raw/adhan.ogg
+          file zizo/src/main/res/raw/adhan.ogg | grep -iq Ogg
+          test "$(wc -c < zizo/src/main/res/raw/adhan.ogg)" -gt 100000
+          duration=$(ffprobe -v error -show_entries format=duration -of default=nokey=1:noprint_wrappers=1 zizo/src/main/res/raw/adhan.ogg)
+          awk -v seconds="$duration" 'BEGIN{exit !(seconds > 30 && seconds < 120)}'
+
+      - name: Static UI, Arabic speech and update compatibility tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check zizo/src/main/assets/v3.js
+          node --check zizo/src/main/assets/tasmi-score.js
+          node zizo/tests/test-ui.cjs
+          node zizo/tests/test-v3-2.cjs
+          node zizo/tests/test-mushaf-gallery.cjs
+          node zizo/tests/test-v3-4.cjs
+          node zizo/tests/test-v3-5.cjs
+          node zizo/tests/test-v3-6.cjs
+          grep -q 'applicationId.*com.zizo.rihlat.v31' zizo/build.gradle
+          grep -q 'DailyReminderReceiver' zizo/src/main/AndroidManifest.xml
+          grep -q 'USE_FULL_SCREEN_INTENT' zizo/src/main/AndroidManifest.xml
+          grep -q 'AdhanAlertActivity' zizo/src/main/AndroidManifest.xml
+          ! grep -Eq 'ACCESS_BACKGROUND_LOCATION|QUERY_ALL_PACKAGES|MANAGE_EXTERNAL_STORAGE' zizo/src/main/AndroidManifest.xml
+
+      - name: Build debug APK as a COMPILATION TEST ONLY
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle :zizo:assembleDebug --no-daemon --stacktrace; then exit 0; fi
+            echo "Compile retry $attempt"
+            sleep 20
+          done
+          exit 1
+
+      - name: Verify original app identity and packaged assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=zizo/build/outputs/apk/debug/zizo-debug.apk
+          test -s "$apk"
+          unzip -l "$apk" | grep -q 'assets/quran-data.js'
+          unzip -l "$apk" | grep -q 'assets/adhkar-data.js'
+          unzip -l "$apk" | grep -q 'assets/tafsir-data.js'
+          unzip -l "$apk" | grep -q 'assets/quran-study.js'
+          unzip -l "$apk" | grep -q 'assets/v3.html'
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
+          "$aapt" dump badging "$apk" | grep -q "package: name='com.zizo.rihlat.v31' versionCode='9'"
+          echo "Android compilation, asset packaging and SAME applicationId passed."
+
+      - name: Attach compiled APK for first-time installation ONLY
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rihlat_Muslim_V3_6_First_Install_Only_NOT_UPGRADE
+          path: zizo/build/outputs/apk/debug/zizo-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Compare QA signing certificate to the installed V3.1 certificate
+        id: debug_compat
+        shell: bash
+        run: |
+          set -euo pipefail
+          old=distribution/Rihlat_AlMuslim_v3_1.apk
+          new=zizo/build/outputs/apk/debug/zizo-debug.apk
+          test -s "$old"
+          test -s "$new"
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          if [ -z "$signer" ] || [ ! -x "$signer" ]; then
+            echo "::notice::apksigner unavailable. This cannot be declared an in-place update."
+            echo "COMPATIBLE=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! old_info=$("$signer" verify --verbose --print-certs "$old" 2>&1); then
+            echo "::notice::Original APK signature verification failed: $old_info"
+            echo "COMPATIBLE=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! new_info=$("$signer" verify --verbose --print-certs "$new" 2>&1); then
+            echo "::notice::New APK signature verification failed: $new_info"
+            echo "COMPATIBLE=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          old_fp=$(printf '%s\n' "$old_info" | sed -n -E 's/.*SHA-256 digest:[[:space:]]*([[:xdigit:]]{64}).*/\1/p' | head -n 1)
+          new_fp=$(printf '%s\n' "$new_info" | sed -n -E 's/.*SHA-256 digest:[[:space:]]*([[:xdigit:]]{64}).*/\1/p' | head -n 1)
+          echo "Original APK cert SHA256: $old_fp"
+          echo "New QA build cert SHA256: $new_fp"
+          if [ -n "$old_fp" ] && [ -n "$new_fp" ] && [ "$old_fp" = "$new_fp" ]; then
+            mkdir -p release
+            cp "$new" release/Rihlat_AlMuslim_v3_6_Upgrade.apk
+            sha256sum release/Rihlat_AlMuslim_v3_6_Upgrade.apk > release/Rihlat_AlMuslim_v3_6_Upgrade.apk.sha256
+            echo "COMPATIBLE=yes" >> "$GITHUB_OUTPUT"
+            echo "Verified matching V3.1 signing certificate."
+          else
+            echo "COMPATIBLE=no" >> "$GITHUB_OUTPUT"
+            echo "::notice::Current runner debug certificate differs or is unparseable. An in-place upgrade cannot be claimed."
+          fi
+
+      - name: Sign an IN-PLACE update only with the matching original keystore
+        id: upgrade
+        if: steps.debug_compat.outputs.COMPATIBLE != 'yes'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$RIHLAT_KEYSTORE_B64" ] || [ -z "$RIHLAT_KEYSTORE_PASSWORD" ] ||
+             [ -z "$RIHLAT_KEY_ALIAS" ] || [ -z "$RIHLAT_KEY_PASSWORD" ]; then
+            echo "SIGNED_UPGRADE=no" >> "$GITHUB_OUTPUT"
+            echo "::warning::A compatible in-place update cannot be signed without the original V3.1 signing key. A debug APK is not a safe update."
+            exit 0
+          fi
+          umask 077
+          export RIHLAT_KEYSTORE_PATH="$RUNNER_TEMP/rihlat-upgrade.jks"
+          printf %s "$RIHLAT_KEYSTORE_B64" | base64 -d > "$RIHLAT_KEYSTORE_PATH"
+          test -s "$RIHLAT_KEYSTORE_PATH"
+          gradle :zizo:assembleRelease --no-daemon --stacktrace
+          output=zizo/build/outputs/apk/release/zizo-release.apk
+          test -s "$output"
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          old=distribution/Rihlat_AlMuslim_v3_1.apk
+          test -s "$old"
+          "$signer" verify --print-certs "$old"
+          "$signer" verify --print-certs "$output"
+          old_fingerprint=$("$signer" verify --print-certs "$old" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
+          new_fingerprint=$("$signer" verify --print-certs "$output" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
+          if [ -z "$old_fingerprint" ] || [ "$new_fingerprint" != "$old_fingerprint" ]; then
+            echo "::error::The signing certificate does NOT match installed V3.1; update blocked to protect user data."
+            exit 1
+          fi
+          mkdir -p release
+          cp "$output" release/Rihlat_AlMuslim_v3_6_Upgrade.apk
+          sha256sum release/Rihlat_AlMuslim_v3_6_Upgrade.apk > release/Rihlat_AlMuslim_v3_6_Upgrade.apk.sha256
+          rm -f "$RIHLAT_KEYSTORE_PATH"
+          echo "SIGNED_UPGRADE=yes" >> "$GITHUB_OUTPUT"
+          echo "Existing package and signing certificate VERIFIED."
+
+      - name: Upload VERIFIED same-app update APK only
+        if: steps.upgrade.outputs.SIGNED_UPGRADE == 'yes' || steps.debug_compat.outputs.COMPATIBLE == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rihlat_Muslim_V3_6_Signed_InPlace_Upgrade
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Display compilation result without pretending this is a signed upgrade
+        if: steps.upgrade.outputs.SIGNED_UPGRADE != 'yes' && steps.debug_compat.outputs.COMPATIBLE != 'yes'
+        run: |
+          echo "Build OK: app ID unchanged, tests passed."
+          echo "Delivery blocked: the historical debug keystore is not configured."
+          echo "No new package was created, no incompatible upgrade APK was published."

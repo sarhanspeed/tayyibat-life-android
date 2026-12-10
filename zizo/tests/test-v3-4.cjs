@@ -16,7 +16,7 @@ const activity=java("RihlatMainActivity");
 const main=fs.readFileSync(path.join(__dirname,"../build.gradle"),"utf8");
 function includes(value,text,msg){assert(text.includes(value),msg||"Missing "+value)}
 includes("applicationId 'com.zizo.rihlat.v31'",main,"Do not change the original Android app identity");
-includes("versionCode 8",main,"V3.5 must advance above V3.4");
+includes("versionCode 9",main,"V3.5 must advance above V3.4");
 for(const x of ["USE_FULL_SCREEN_INTENT","SCHEDULE_EXACT_ALARM","RECEIVE_BOOT_COMPLETED","WAKE_LOCK","POST_NOTIFICATIONS"])
  includes("android.permission."+x,manifest,"Manifest missing "+x);
 includes('android:name=".AdhanAlertActivity"',manifest);

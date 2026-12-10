@@ -128,6 +128,41 @@ body.mushaf-immersive .mushaf-fullscreen-bottom span{font-size:12px;text-align:c
 body.mushaf-immersive.night #quran>.mushaf-frame{background:#dcd3b9}
 @media(max-width:360px){body.mushaf-immersive .mushaf-immersive-title{font-size:14px}body.mushaf-immersive .mushaf-immersive-page{font-size:11px}}
 
+
+/* Quran study additions: accessible, low-noise emerald / parchment UI. */
+[hidden]{display:none!important}
+.study-home-card{margin-top:15px;background:linear-gradient(135deg,#fffdf5,#eaf3e9);border:1px solid #d1dfd2}
+.study-card-heading{font-size:15px;margin:0 0 5px}
+.study-home-card .btn{font-size:12px}
+.quran-feature-tools{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 8px}
+.quran-feature-tools .btn{flex:1 1 110px;min-height:42px;font-size:12px;padding:9px}
+.study-status-pill{display:inline-flex;border:1px solid #c9dbcd;padding:6px 11px;border-radius:99px;font-size:11px;color:#31644d;background:#e6f0e8}
+.study-progress-number{font-size:38px;font-weight:900;color:#12644d;text-align:center;font-variant-numeric:tabular-nums}
+#khatmaProgress{width:100%;height:18px;accent-color:#0a684d;border-radius:12px}
+.study-stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#608172;margin:9px 0}
+.study-daily-target{font-size:22px;font-weight:800;color:#135a46;line-height:1.9}
+.study-history{display:grid;gap:7px}
+.study-history-item{border-bottom:1px solid var(--border);padding:7px 2px;font-size:12px;line-height:1.8;color:var(--text)}
+#searchSurah{min-width:130px;max-width:100%;flex:1}
+#searchMatchMode{min-width:130px;max-width:100%;flex:1}
+#searchScope{flex:1;max-width:100%;min-width:130px}
+.study-search-results{display:grid;gap:10px;margin:14px 0}
+.study-search-card{background:var(--card);border:1px solid var(--border);border-radius:17px;padding:14px;overflow:hidden}
+.study-search-card h3{color:var(--text);font-size:14px;margin:0 0 8px}
+.study-search-card p{font-family:"Traditional Arabic","Amiri",serif;line-height:2.2;font-size:clamp(19px,4.9vw,25px);color:var(--text);margin:0 0 9px;overflow-wrap:anywhere}
+.study-search-card .row{gap:7px}
+.study-search-card .btn{font-size:12px;padding:9px 12px}
+.study-verse{font-family:"Traditional Arabic","Amiri",serif;font-size:clamp(22px,5.5vw,32px);line-height:2.35;text-align:justify;color:var(--text);overflow-wrap:anywhere}
+.study-tafsir{font-size:clamp(16px,4.2vw,20px);line-height:2.2;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.study-footnotes{border-top:1px solid var(--border);margin-top:14px;padding-top:12px;white-space:pre-wrap;font-size:14px;line-height:2;color:var(--muted)}
+.study-source{margin-top:17px;color:var(--muted);font-size:12px;line-height:1.9}
+.study-source-link{font-size:12px;color:#0d7757;display:inline-block;margin-bottom:5px;overflow-wrap:anywhere}
+body.night .study-home-card{background:#1c4134;border-color:#365a4c}
+body.night .study-search-card{background:var(--card)}
+body.night .study-verse,body.night .study-tafsir,body.night .study-search-card p{color:var(--text)}
+body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
+@media(max-width:360px){.study-search-card .btn,.quran-feature-tools .btn{font-size:11px;padding:8px 6px}}
+
 </style></head>
 <body><div class="app"><header><div class="brand"><div><div class="name">رحلة <span>المسلم</span></div><small>ZIZO • رفيقك إلى الطمأنينة</small></div><div class="badge-logo">☪</div></div><div class="header-info"><span id="dateText">السلام عليكم ورحمة الله</span><button class="head-chip" data-action="locate">📍 <span id="cityText">المنصورة</span></button></div></header>
 <main>
@@ -149,10 +184,20 @@ body.mushaf-immersive.night #quran>.mushaf-frame{background:#dcd3b9}
  <small id="dailyNoorSource">الرعد — ٢٨</small>
  <button class="daily-noor-open" id="dailyNoorOpen" data-action="readDailyVerse" aria-label="فتح آية نور اليوم في المصحف">📖 اقرأ الآية في المصحف</button>
 </div>
+<div class="card study-home-card">
+ <div class="row wrap"><div><h2 class="study-card-heading">📖 ختمتي ومتابعة القراءة</h2><p class="tiny" id="homeStudyState">تقدّمك في القرآن محفوظ على جهازك.</p></div><button class="btn alt" data-go="khatma">خطة ختمتي</button></div>
+ <div class="row wrap" style="margin-top:10px"><button class="btn" data-action="continueReading">🔖 متابعة من آخر آية</button><button class="btn quiet" data-go="quranSearch">🔍 البحث والتفسير</button></div>
+</div>
 </section>
 <section class="view" id="quran" data-view="quran">
  <div class="row wrap"><div><h1>📖 المصحف الشريف</h1><p class="lead">اسحب الصفحة بإيدك يمينًا أو شمالًا، زي ما بتقلّب بين الصور.</p></div><div class="row wrap"><button class="btn" id="enterMushafFullscreen" data-action="enterMushafFullscreen" aria-label="افتح وضع المصحف بملء الشاشة">⛶ وضع المصحف</button><button class="btn quiet" data-go="settings">⚙️ إعدادات القراءة</button></div></div>
  <div class="note" id="readerAvailability">📖 المصحف المحفوظ على الهاتف جاهز للقراءة دون إنترنت.</div>
+ <div class="quran-feature-tools">
+  <button class="btn" data-action="continueReading">🔖 آخر قراءة</button>
+  <button class="btn alt" data-go="khatma">📘 خطة ختمتي</button>
+  <button class="btn alt" data-go="quranSearch">🔍 بحث وتفسير</button>
+ </div>
+ <p class="tiny" id="quranLastReadHint" aria-live="polite">آخر موضع قراءة محفوظ تلقائيًا.</p>
  <div class="card quran-toolbar">
   <label class="label" for="surahSelect">انتقل إلى سورة</label>
   <div class="row"><select class="full" id="surahSelect" style="flex:1"></select><button class="btn" data-action="loadSurah">افتح السورة</button></div>
@@ -189,7 +234,7 @@ body.mushaf-immersive.night #quran>.mushaf-frame{background:#dcd3b9}
  <details class="card reader-extra" id="readerExtras">
   <summary>🎧 الاستماع للآية ومساعد الحفظ</summary>
   <div class="divider"></div>
-  <div class="row wrap"><b id="selectedAyahTitle">الآية المحددة: لا توجد</b><button class="btn quiet" data-action="favoriteAyah">☆ مفضلة</button></div>
+  <div class="row wrap"><b id="selectedAyahTitle">الآية المحددة: لا توجد</b><button class="btn quiet" data-action="favoriteAyah">☆ مفضلة</button><button class="btn" data-action="showSelectedTafsir">📚 تفسير الآية</button></div>
   <p class="status" id="selectedAyahText">اضغط على آية في المصحف لتحديدها.</p>
   <div class="verse-actions">
    <button class="btn" data-action="playSelectedAyah">▶ الآية</button>
@@ -238,8 +283,77 @@ body.mushaf-immersive.night #quran>.mushaf-frame{background:#dcd3b9}
 <div class="card"><div class="section-label">💾 النسخ الاحتياطي</div><p class="tiny">حفظ السبحة والصلوات والمفضلة والإعدادات في ملف JSON أو استرجاعها. لا يتم رفعها لخادم.</p><button class="btn" data-action="exportData">مشاركة نسخة احتياطية</button> <button class="btn alt" data-action="importData">استيراد نسخة</button></div>
 <div class="card"><div class="section-label">عن رحلة المسلم</div><p class="tiny">بواسطة ZIZO • الإصدار 3.4. المصحف والأذكار يعملان دون إنترنت، والتلاوات ومواقيت الصلاة تحتاجان الإنترنت. الأذكار من open-azkar (CC0). الأذان المضمّن بتسجيل مرخّص CC0 من Wikimedia Commons، وتُحفظ بيانات السبحة والصلاة على الجهاز.</p></div></section>
 <section class="view" id="adhkar" data-view="adhkar"><h1>🤲 الأذكار</h1><p class="lead">مكتبة أذكار الصباح والمساء وبعد الصلاة كاملة وفق المصدر المضمّن، مع عداد وتقدم محفوظ.</p><div class="card"><label class="label">المجموعة</label><select class="full" id="adhkarCategory"><option value="morning">أذكار الصباح</option><option value="evening">أذكار المساء</option><option value="after">أذكار بعد الصلاة</option></select><div style="height:10px"></div><p class="tiny" id="adhkarOverview">يتم تجهيز مكتبة حصن المسلم...</p><div id="adhkarList"></div></div></section>
-<section class="view" id="more" data-view="more"><h1>✨ المزيد</h1><div class="quick"><button class="tile" data-go="settings"><i>⚙️</i><b>الإعدادات</b><small>الخط والمظهر والموقع</small></button><button class="tile" data-go="adhkar"><i>🤲</i><b>الأذكار</b><small>صباحًا ومساءً</small></button><button class="tile" data-go="prayers"><i>🕌</i><b>مواقيت الصلاة</b><small>الأذان وتسجيل الفروض</small></button><button class="tile" data-go="quran"><i>📖</i><b>المفضلة</b><small>القرآن والعلامات</small></button></div></section>
+<section class="view" id="more" data-view="more"><h1>✨ المزيد</h1><div class="quick"><button class="tile" data-go="settings"><i>⚙️</i><b>الإعدادات</b><small>الخط والمظهر والموقع</small></button><button class="tile" data-go="adhkar"><i>🤲</i><b>الأذكار</b><small>صباحًا ومساءً</small></button><button class="tile" data-go="prayers"><i>🕌</i><b>مواقيت الصلاة</b><small>الأذان وتسجيل الفروض</small></button><button class="tile" data-go="quran"><i>📖</i><b>المفضلة</b><small>القرآن والعلامات</small></button><button class="tile" data-go="khatma"><i>📘</i><b>ختمتي</b><small>ورد اليوم</small></button><button class="tile" data-go="quranSearch"><i>🔍</i><b>بحث وتفسير</b><small>6236 آية</small></button></div></section>
+
+<section class="view" id="khatma" data-view="khatma">
+ <div class="row wrap"><div><h1>📖 ختمتي الذكية</h1><p class="lead">خطة يومية واقعية من الصفحة الأولى أو من مكانك الحالي.</p></div><button class="btn quiet" data-go="quran">↩ المصحف</button></div>
+ <div class="card" id="khatmaSetup">
+  <h2>ابدأ خطة ختم القرآن</h2>
+  <p class="tiny">اختر عدد الأيام ونقطة البداية؛ يتم حساب الورد بالصفحات الـ604 للمصحف الشريف.</p>
+  <label class="label" for="khatmaDays">مدة الختمة بالأيام</label>
+  <select id="khatmaDays" class="full"><option value="7">7 أيام</option><option value="15">15 يومًا</option><option value="30" selected>30 يومًا</option><option value="40">40 يومًا</option><option value="60">60 يومًا</option><option value="90">90 يومًا</option><option value="120">120 يومًا</option></select>
+  <label class="label" for="khatmaStartPage" style="margin-top:13px">صفحة البداية</label>
+  <div class="row wrap"><input id="khatmaStartPage" type="number" min="1" max="604" value="1" style="min-width:95px;flex:1"><button class="btn alt" data-action="khatmaUseCurrentPage">من صفحتي الحالية</button></div>
+  <p class="tiny">مهم: الانتقال إلى صفحة لا يسجّل إنجازها تلقائيًا، عشان يكون تقدّم الختمة حقيقيًا.</p>
+  <button class="btn full" data-action="startKhatma">✓ إنشاء خطة الختمة</button>
+ </div>
+ <div id="khatmaActive" hidden>
+  <div class="card">
+   <div class="row wrap"><h2>ختمتي الحالية</h2><span class="study-status-pill" id="khatmaPlanDates">خطة القراءة</span></div>
+   <div class="study-progress-number" id="khatmaPercent">0%</div>
+   <progress id="khatmaProgress" max="100" value="0" aria-label="نسبة إنجاز الختمة"></progress>
+   <div class="study-stats"><span id="khatmaCompleted">0 صفحة مكتملة</span><span id="khatmaRemaining">604 صفحات متبقية</span></div>
+  </div>
+  <div class="card">
+   <h2>🎯 ورد اليوم</h2>
+   <p class="study-daily-target" id="khatmaTodayRange">من الصفحة 1 إلى 20</p>
+   <p class="tiny" id="khatmaAdvice">الورد محسوب حسب تاريخ بداية الختمة.</p>
+   <p class="tiny" id="khatmaScheduleState"></p>
+   <div class="row wrap"><button class="btn" data-action="khatmaReadToday">📖 ابدأ الورد</button><button class="btn alt" data-action="khatmaMarkToday">✓ أنهيت ورد اليوم</button></div>
+   <label class="label" for="khatmaMarkPage" style="margin-top:16px">تسجيل إنجاز حتى صفحة معينة</label>
+   <div class="row wrap"><input id="khatmaMarkPage" type="number" min="1" max="604" value="1" style="min-width:95px;flex:1"><button class="btn alt" data-action="khatmaMarkToPage">حفظ الإنجاز</button></div>
+   <div class="row wrap" style="margin-top:12px"><button class="btn quiet" data-action="khatmaUndo">↶ التراجع عن آخر تسجيل</button><button class="btn quiet" data-action="khatmaReset">إلغاء خطة الختمة</button></div>
+  </div>
+  <div class="card"><h2>📅 سجل الإنجاز</h2><div id="khatmaHistory" class="study-history">سيظهر تقدمك هنا.</div></div>
+ </div>
+</section>
+<section class="view" id="quranSearch" data-view="quranSearch">
+ <div class="row wrap"><div><h1>🔎 البحث في القرآن والتفسير</h1><p class="lead">بحث في جميع الآيات الـ6236 أو نصوص التفسير الميسّر — دون إنترنت.</p></div><button class="btn quiet" data-go="quran">↩ المصحف</button></div>
+ <div class="card">
+  <label class="label" for="verseSearch">اكتب كلمة أو عبارة أو مرجع آية (مثل 2:255)</label>
+  <div class="row"><input id="verseSearch" type="search" class="full" autocomplete="off" placeholder="مثال: ألا بذكر الله تطمئن القلوب" style="flex:1"><button class="btn" data-action="runQuranSearch">بحث</button></div>
+  <div class="row wrap" style="margin-top:11px">
+   <select id="searchScope" aria-label="مكان البحث"><option value="quran">داخل نص القرآن</option><option value="tafsir">داخل التفسير الميسّر</option></select>
+   <select id="searchSurah" aria-label="تحديد سورة"><option value="0">كل السور</option></select>
+   <select id="searchMatchMode" aria-label="طريقة المطابقة"><option value="phrase">العبارة المتطابقة</option><option value="words">كل الكلمات بأي ترتيب</option></select>
+  </div>
+  <p class="tiny">يتجاهل البحث التشكيل واختلافات الهمزات في البحث فقط؛ النص القرآني المعروض لا يتغير.</p>
+ </div>
+ <div id="searchCount" class="note" role="status">اكتب كلمتين أو كلمة للبحث، أو المرجع برقم السورة والآية.</div>
+ <div id="searchResults" class="study-search-results"></div>
+ <button id="searchMore" class="btn alt full" data-action="searchMore" hidden>عرض نتائج إضافية</button>
+ <p class="tiny">الآيات من المصحف العثماني المحفوظ داخل التطبيق. يمكن فتح أي نتيجة في المصحف أو قراءة تفسيرها الموثق.</p>
+</section>
+<section class="view" id="tafsir" data-view="tafsir">
+ <div class="row wrap"><div><h1>📚 التفسير الميسّر</h1><p class="lead">شرح من مصدر معروف، مرتبط مباشرةً برقم الآية الصحيح.</p></div><button class="btn quiet" data-action="tafsirBack">↩ رجوع</button></div>
+ <div class="card">
+  <h2 id="tafsirReference">الآية المختارة</h2>
+  <div class="study-verse" id="tafsirQuranText" dir="rtl">اختر آية لعرض تفسيرها.</div>
+ </div>
+ <div class="card">
+  <h2>تفسير الآية</h2>
+  <div class="study-tafsir" id="tafsirExplanation" dir="rtl"></div>
+  <div class="study-footnotes" id="tafsirFootnotes" dir="rtl" hidden></div>
+  <p class="study-source" id="tafsirAttribution">المصدر: مجمع الملك فهد لطباعة المصحف الشريف، عبر QuranEnc.com.</p>
+  <a class="study-source-link" href="https://quranenc.com/ar/browse/arabic_moyassar/" target="_blank" rel="noopener noreferrer">الاطلاع على المصدر الأصلي للتفسير</a>
+ </div>
+ <div class="card"><div class="row wrap">
+  <button class="btn alt" data-action="tafsirPrev">❮ الآية السابقة</button>
+  <button class="btn" data-action="tafsirOpenQuran">📖 افتح في المصحف</button>
+  <button class="btn alt" data-action="tafsirNext">الآية التالية ❯</button>
+ </div></div>
+</section>
 </main>
 <nav class="nav-scroll"><button data-go="home" class="active"><i>⌂</i>الرئيسية</button><button data-go="quran"><i>📖</i>المصحف</button><button data-go="reciters"><i>🎧</i>التلاوات</button><button data-go="prayers"><i>🔔</i>الأذان</button><button data-go="adhkar"><i>🤲</i>الأذكار</button><button data-go="qibla"><i>🧭</i>القبلة</button><button data-go="tasbih"><i>📿</i>السبحة</button><button data-go="more"><i>☷</i>المزيد</button></nav></div>
 <div id="toast" class="toast" role="status"></div>
-<script src="quran-data.js"></script><script src="quran-reader.js"></script><script src="adhkar-data.js"></script><script src="tasmi-score.js"></script><script src="v3.js"></script></body></html>
+<script src="quran-data.js"></script><script src="quran-reader.js"></script><script src="tafsir-data.js"></script><script src="quran-study.js"></script><script src="adhkar-data.js"></script><script src="tasmi-score.js"></script><script src="v3.js"></script></body></html>
