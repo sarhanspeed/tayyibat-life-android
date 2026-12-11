@@ -89,5 +89,5 @@ assert(app.includes("queueRememberVisibleAyah()"),"Scrolling the Mushaf must upd
 assert(markup.includes('src="tafsir-data.js"')&&markup.includes('src="quran-study.js"'),"Tafsir/study scripts not loaded");
 const gradle=fs.readFileSync(path.join(__dirname,"../build.gradle"),"utf8");
 assert(gradle.includes("applicationId 'com.zizo.rihlat.v31'"),"Must not create a duplicate app");
-assert(gradle.includes("versionCode 9"),"Version must advance over 3.5");
+assert(gradle.includes("versionCode 10"),"Version must advance over 3.5");
 console.log("V3.6 PASS: 6,236 publisher-authenticated Al-Muyassar tafsir entries mapped exactly, Arabic text and tafsir search, full surah/ayah navigation, Khatma goals/undo/leap years, real last-ayah resume and backup.");
