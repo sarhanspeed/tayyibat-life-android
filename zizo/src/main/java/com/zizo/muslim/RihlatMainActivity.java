@@ -387,6 +387,9 @@ public class RihlatMainActivity extends Activity {
         @JavascriptInterface public void playRecitationAt(String url,String title,int position,boolean repeat){
             sendRecitation(url,title,"",repeat,position);
         }
+        @JavascriptInterface public String getLastNativeRecitation(){
+            return RecitationService.lastPlaybackJson(RihlatMainActivity.this);
+        }
         private void sendRecitation(String url,String reciter,String surah,boolean repeat,int pos){
             runOnUiThread(()->{
                 if(!approvedAudio(url)){js("window.onNativeAudio('error')");return;}
@@ -542,6 +545,7 @@ public class RihlatMainActivity extends Activity {
         if(PrayerScheduler.hasSavedSchedule(this))PrayerScheduler.restore(this);
         js("window.onNativePrayerCompletion && window.onNativePrayerCompletion("+PrayerCompletionStore.todayJson(this)+")");
         js("window.onNativeAlarmPermissionState && window.onNativeAlarmPermissionState("+alarmPermissionsJson()+")");
+        js("window.onNativeSavedAudioPosition && window.onNativeSavedAudioPosition("+RecitationService.lastPlaybackJson(this)+")");
     }
     @Override protected void onPause(){
         if(compass!=null)compass.stop();
