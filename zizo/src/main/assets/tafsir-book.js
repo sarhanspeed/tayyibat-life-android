@@ -92,8 +92,8 @@
   loading=true;
   const start=Math.max(1,prevVerse-BLOCK+1);
   const container=$("tafsirBookContent");
-  const oldTop=container.getBoundingClientRect().top;
   const anchor=container.firstElementChild;
+  const previousTop=anchor?anchor.getBoundingClientRect().top:0;
   const frag=document.createDocumentFragment();
   for(let i=start;i<=prevVerse;i++)frag.appendChild(verseCard(all[i-1]));
   container.prepend(frag);
@@ -101,7 +101,7 @@
   loading=false;updateInfo();
   // Keep the first previously visible line at the same screen coordinate.
   if(anchor){
-   const delta=anchor.getBoundingClientRect().top-oldTop;
+   const delta=anchor.getBoundingClientRect().top-previousTop;
    root.scrollBy(0,delta);
   }
  }
