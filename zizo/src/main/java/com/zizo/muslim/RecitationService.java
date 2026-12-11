@@ -18,6 +18,7 @@ import android.os.Looper;
 public class RecitationService extends Service {
     public static final String ACTION_PLAY="com.zizo.muslim.RECITATION_PLAY";
     public static final String ACTION_PAUSE="com.zizo.muslim.RECITATION_PAUSE";
+    public static final String ACTION_RESUME="com.zizo.muslim.RECITATION_RESUME";
     public static final String ACTION_STOP="com.zizo.muslim.RECITATION_STOP";
     public static final String ACTION_SEEK="com.zizo.muslim.RECITATION_SEEK";
     public static final String ACTION_REPEAT="com.zizo.muslim.RECITATION_REPEAT";
@@ -83,7 +84,17 @@ public class RecitationService extends Service {
             return START_STICKY;
         }
         if(ACTION_PAUSE.equals(action)){
-            if(player!=null&&prepared&&player.isPlaying()){player.pause();updateNotification("متوقف مؤقتًا");RihlatMainActivity.notifyAudio("paused");}
+            if(player!=null&&prepared&&player.isPlaying()){
+                player.pause();updateNotification("متوقف مؤقتًا");
+                RihlatMainActivity.notifyAudio("paused");
+            }
+            return START_STICKY;
+        }
+        if(ACTION_RESUME.equals(action)){
+            if(player!=null&&prepared&&!player.isPlaying()&&requestFocus()){
+                player.start();updateNotification("تعمل الآن");
+                RihlatMainActivity.notifyAudio("playing");
+            }
             return START_STICKY;
         }
         if(!ACTION_PLAY.equals(action))return START_NOT_STICKY;
@@ -91,8 +102,10 @@ public class RecitationService extends Service {
         if(url==null||!url.startsWith("https://")||url.length()>1024){RihlatMainActivity.notifyAudio("error");stopSelf();return START_NOT_STICKY;}
         title=intent.getStringExtra("title")==null?"تلاوة القرآن الكريم":intent.getStringExtra("title");
         loop=intent.getBooleanExtra("repeat",false);
+        final int startAt=Math.max(0,Math.min(6*60*60*1000,intent.getIntExtra("position",0)));
         if(url.equals(activeUrl)&&player!=null&&prepared){
             player.setLooping(loop);
+            if(startAt>0)try{player.seekTo(Math.min(startAt,Math.max(0,player.getDuration()-1300)));}catch(Exception ignored){}
             if(requestFocus()){player.start();updateNotification("تعمل الآن");RihlatMainActivity.notifyAudio("playing");}
             return START_STICKY;
         }
@@ -109,8 +122,23 @@ public class RecitationService extends Service {
             player.setOnPreparedListener(p->{
                 if(p!=player||gen!=generation)return;
                 prepared=true;
+                if(startAt>0){
+                    try{p.seekTo(Math.min(startAt,Math.max(0,p.getDuration()-1300)));}
+                    catch(Exception ignored){}
+                }
                 if(requestFocus()){p.start();updateNotification("تعمل الآن");RihlatMainActivity.notifyAudio("playing");}
                 else {updateNotification("الصوت مستخدم من تطبيق آخر");RihlatMainActivity.notifyAudio("paused");}
+            });
+            player.setOnInfoListener((p,what,extra)->{
+                if(p!=player||gen!=generation)return false;
+                if(what==MediaPlayer.MEDIA_INFO_BUFFERING_START){
+                    updateNotification("جارٍ تحميل الصوت...");
+                    RihlatMainActivity.notifyAudio("buffering");
+                }else if(what==MediaPlayer.MEDIA_INFO_BUFFERING_END&&prepared&&p.isPlaying()){
+                    updateNotification("تعمل الآن");
+                    RihlatMainActivity.notifyAudio("playing");
+                }
+                return false;
             });
             player.setOnCompletionListener(p->{
                 if(p==player&&gen==generation){RihlatMainActivity.notifyAudio("ended");stopSelf();}
@@ -129,13 +157,17 @@ public class RecitationService extends Service {
         PendingIntent open=PendingIntent.getActivity(this,5201,go,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Intent stop=new Intent(this,RecitationService.class);stop.setAction(ACTION_STOP);
         PendingIntent stopAction=PendingIntent.getService(this,5202,stop,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        Intent pause=new Intent(this,RecitationService.class);pause.setAction(ACTION_PAUSE);
-        PendingIntent pauseAction=PendingIntent.getService(this,5203,pause,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        boolean paused=player!=null&&prepared&&!player.isPlaying();
+        Intent control=new Intent(this,RecitationService.class);
+        control.setAction(paused?ACTION_RESUME:ACTION_PAUSE);
+        PendingIntent controlAction=PendingIntent.getService(this,5203,control,
+            PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);
         return b.setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle("رحلة المسلم • "+title).setContentText(description)
             .setContentIntent(open).setOngoing(true).setCategory(Notification.CATEGORY_TRANSPORT)
-            .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_pause,"إيقاف مؤقت",pauseAction).build())
+            .addAction(new Notification.Action.Builder(paused?android.R.drawable.ic_media_play:
+                android.R.drawable.ic_media_pause,paused?"متابعة":"إيقاف مؤقت",controlAction).build())
             .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"إنهاء",stopAction).build())
             .build();
     }
