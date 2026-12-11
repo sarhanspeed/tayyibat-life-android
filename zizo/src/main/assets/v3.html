@@ -163,6 +163,38 @@ body.night .study-verse,body.night .study-tafsir,body.night .study-search-card p
 body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
 @media(max-width:360px){.study-search-card .btn,.quran-feature-tools .btn{font-size:11px;padding:8px 6px}}
 
+
+/* Book-like independent inline tafsir: each full aya followed by its full
+ * publisher-authored explanation (no dynamic truncation or generated text). */
+.study-book-heading{display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap}
+.study-book-heading h1{font-size:clamp(20px,5vw,27px)}
+.tafsir-book-toolbar{border:1px solid #dbc998}
+.tafsir-book-title{position:relative;text-align:center;margin:17px 0 11px}
+.tafsir-book-title h2{font-family:"Traditional Arabic","Amiri",serif;color:#145640;font-size:clamp(26px,6vw,34px);margin:0}
+.tafsir-book-title span{color:#779080;font-size:12px}
+.tafsir-book-content{display:flex;flex-direction:column;gap:15px}
+.tafsir-book-verse{scroll-margin-top:16px;background:#fffdf5;border:1px solid #d7c8a6;border-radius:23px;padding:15px 13px 14px;box-shadow:0 4px 17px #0b3d2910}
+.tafsir-book-verse-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #e9dbb9;padding-bottom:8px;color:#0b5b45;font-size:13px}
+.tafsir-book-verse-head span{font-size:11px;color:#617b69}
+.tafsir-book-quran{background:linear-gradient(160deg,#fbf5e7,#fff9ed);border:1px solid #e8d5a8;border-radius:15px;padding:15px 13px;margin:14px 0;text-align:justify;font-family:"Traditional Arabic","Amiri",serif;color:#154b3a;font-size:clamp(23px,6.0vw,32px);line-height:2.25;overflow-wrap:anywhere;white-space:pre-wrap}
+.tafsir-book-label{display:inline-block;background:#dcebe2;color:#155740;padding:6px 12px;border-radius:9px;font-weight:bold;font-size:13px;margin-bottom:10px}
+.tafsir-book-meaning{white-space:pre-wrap;font-family:Tahoma,Arial,sans-serif;font-size:clamp(15px,4vw,19px);line-height:2.15;text-align:justify;color:#253a30;overflow-wrap:anywhere}
+.tafsir-book-footnotes{white-space:pre-wrap;color:#586c61;font-size:13px;line-height:2;border-top:1px solid #e5dcc4;margin-top:13px;padding-top:10px}
+.tafsir-book-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
+.tafsir-book-actions .btn{font-size:12px}
+.tafsir-book-attribution{background:#eaf0e8;color:#214f3a;font-size:12px;line-height:2;padding:14px;border-radius:15px;margin:18px 0;border:1px solid #d3dfcf}
+.tafsir-book-attribution a{color:#0a7354;font-weight:700}
+.tafsir-book-scroll{padding:3px 0}
+.app-rights{background:#ebf2ea;border:1px solid #d0dfd3;border-radius:15px;padding:14px;margin:18px 0 0;color:#214936;font-size:12px;line-height:2;text-align:center}
+body.night .tafsir-book-verse{background:#182f26;border-color:#53644f}
+body.night .tafsir-book-quran{background:#263a2c;color:#f5e7c7;border-color:#655d43}
+body.night .tafsir-book-verse-head{color:#f1d7a2;border-color:#695e44}
+body.night .tafsir-book-meaning{color:#e1efe4}
+body.night .tafsir-book-title h2{color:#d9c88d}
+body.night .tafsir-book-label{background:#365c46;color:#e0ebd8}
+body.night .app-rights,body.night .tafsir-book-attribution{background:#223d2e;color:#e5eedd;border-color:#4d634d}
+@media(max-width:380px){.tafsir-book-verse{padding:10px}.tafsir-book-quran{padding:11px}.tafsir-book-meaning{font-size:15px}}
+
 </style></head>
 <body><div class="app"><header><div class="brand"><div><div class="name">رحلة <span>المسلم</span></div><small>ZIZO • رفيقك إلى الطمأنينة</small></div><div class="badge-logo">☪</div></div><div class="header-info"><span id="dateText">السلام عليكم ورحمة الله</span><button class="head-chip" data-action="locate">📍 <span id="cityText">المنصورة</span></button></div></header>
 <main>
@@ -194,7 +226,7 @@ body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
  <div class="note" id="readerAvailability">📖 المصحف المحفوظ على الهاتف جاهز للقراءة دون إنترنت.</div>
  <div class="quran-feature-tools">
   <button class="btn" data-action="continueReading">🔖 آخر قراءة</button>
-  <button class="btn alt" data-go="khatma">📘 خطة ختمتي</button>
+  <button class="btn alt" data-go="khatma">📘 خطة ختمتي</button><button class="btn alt" data-go="tafsirBook">📚 كتاب التفسير</button>
   <button class="btn alt" data-go="quranSearch">🔍 بحث وتفسير</button>
  </div>
  <p class="tiny" id="quranLastReadHint" aria-live="polite">آخر موضع قراءة محفوظ تلقائيًا.</p>
@@ -248,6 +280,43 @@ body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
   <p class="tasmi-output" id="tasmiResult" role="status">اختر آية، واضغط ابدأ التسميع. عند انتهاء القراءة تظهر الكلمات المطابقة والناقصة.</p>
  </details>
 </section>
+
+<section class="view" id="tafsirBook" data-view="tafsirBook">
+ <div class="study-book-heading">
+  <div><h1>📖 كتاب التفسير الميسّر</h1><p class="lead">المصحف كاملًا، وتحت كل آية تفسيرها مباشرةً — قراءة مستمرة دون بحث.</p></div>
+  <button class="btn alt" data-go="quran">📗 المصحف العادي</button>
+ </div>
+ <div class="card tafsir-book-toolbar">
+  <label for="bookSurah" class="label">السورة</label>
+  <select id="bookSurah" class="full" aria-label="اختر سورة من كتاب التفسير"></select>
+  <div class="row wrap" style="margin-top:10px">
+   <div style="flex:1;min-width:70px"><label for="bookAyah" class="label">رقم الآية</label><input id="bookAyah" class="full" type="number" inputmode="numeric" min="1" max="7" value="1"></div>
+   <button class="btn" id="bookOpen">انتقل للآية</button>
+   <button class="btn alt" id="bookResume">🔖 أكمل التفسير</button>
+  </div>
+  <div class="row wrap" style="margin-top:11px">
+   <button class="btn quiet" id="bookPrevSurah">❮ السورة السابقة</button>
+   <button class="btn quiet" id="bookNextSurah">السورة التالية ❯</button>
+  </div>
+  <p class="tiny" id="bookBookmark" aria-live="polite">آخر موضع قراءة في التفسير محفوظ تلقائيًا.</p>
+ </div>
+ <div class="tafsir-book-title">
+  <h2 id="tafsirBookTitle">سورة الفاتحة</h2>
+  <span id="bookRange">من الآية 1</span>
+ </div>
+ <p class="note" id="tafsirBookStatus" role="status">جارٍ تجهيز الكتاب.</p>
+ <div class="tafsir-book-scroll" aria-label="الآيات وكل تفسيرها بالترتيب">
+  <button id="bookPrevMore" class="btn quiet wide" hidden>↑ عرض الآيات السابقة</button>
+  <div id="tafsirBookContent" class="tafsir-book-content"></div>
+  <div id="bookMoreSentinel" aria-hidden="true" style="height:1px"></div>
+  <button id="bookNextMore" class="btn alt wide" hidden>↓ أكمل الآيات التالية</button>
+ </div>
+ <div class="tafsir-book-attribution">
+  <b>مصدر التفسير:</b> <span id="tafsirBookSource">التفسير الميسّر • مجمع الملك فهد • QuranEnc.com • 1.0.1</span>
+  <div><a href="https://quranenc.com/ar/browse/arabic_moyassar/" target="_blank" rel="noopener noreferrer">المصدر الأصلي ونص التفسير</a></div>
+  <small>الآيات والتفسير محفوظان داخل التطبيق. يتم إظهار التفسير كاملًا كما ورد دون تعديل.</small>
+ </div>
+</section>
 <section class="view" id="reciters" data-view="reciters"><h1>🎧 مكتبة التلاوات</h1><p class="lead">اختر الشيخ والسورة واستمتع بتلاوة صوتية كاملة.</p>
 <div class="audio-main"><span class="headphones">🎙️</span><b id="selectedReciter">اختر القارئ</b><p id="selectedSurah" style="font-size:12px">سورة الفاتحة</p><button class="play" data-action="toggleAudio" id="playToggle">▶</button><small id="audioStatus">التلاوة تحتاج إنترنت، وستعمل عبر مشغل أندرويد الأصلي.</small><div style="height:12px"></div><button class="btn gold" data-action="stopAudio">■ إيقاف التلاوة</button><div class="seek-row"><span id="audioPosition" class="seek-time">00:00</span><input id="audioSeek" aria-label="التقديم والتأخير" type="range" min="0" max="1000" value="0" step="1"><span id="audioDuration" class="seek-time">00:00</span></div>
 <audio id="browserAudio" controls preload="none" style="display:none"></audio></div>
@@ -283,7 +352,7 @@ body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
 <div class="card"><div class="section-label">💾 النسخ الاحتياطي</div><p class="tiny">حفظ السبحة والصلوات والمفضلة والإعدادات في ملف JSON أو استرجاعها. لا يتم رفعها لخادم.</p><button class="btn" data-action="exportData">مشاركة نسخة احتياطية</button> <button class="btn alt" data-action="importData">استيراد نسخة</button></div>
 <div class="card"><div class="section-label">عن رحلة المسلم</div><p class="tiny">بواسطة ZIZO • الإصدار 3.4. المصحف والأذكار يعملان دون إنترنت، والتلاوات ومواقيت الصلاة تحتاجان الإنترنت. الأذكار من open-azkar (CC0). الأذان المضمّن بتسجيل مرخّص CC0 من Wikimedia Commons، وتُحفظ بيانات السبحة والصلاة على الجهاز.</p></div></section>
 <section class="view" id="adhkar" data-view="adhkar"><h1>🤲 الأذكار</h1><p class="lead">مكتبة أذكار الصباح والمساء وبعد الصلاة كاملة وفق المصدر المضمّن، مع عداد وتقدم محفوظ.</p><div class="card"><label class="label">المجموعة</label><select class="full" id="adhkarCategory"><option value="morning">أذكار الصباح</option><option value="evening">أذكار المساء</option><option value="after">أذكار بعد الصلاة</option></select><div style="height:10px"></div><p class="tiny" id="adhkarOverview">يتم تجهيز مكتبة حصن المسلم...</p><div id="adhkarList"></div></div></section>
-<section class="view" id="more" data-view="more"><h1>✨ المزيد</h1><div class="quick"><button class="tile" data-go="settings"><i>⚙️</i><b>الإعدادات</b><small>الخط والمظهر والموقع</small></button><button class="tile" data-go="adhkar"><i>🤲</i><b>الأذكار</b><small>صباحًا ومساءً</small></button><button class="tile" data-go="prayers"><i>🕌</i><b>مواقيت الصلاة</b><small>الأذان وتسجيل الفروض</small></button><button class="tile" data-go="quran"><i>📖</i><b>المفضلة</b><small>القرآن والعلامات</small></button><button class="tile" data-go="khatma"><i>📘</i><b>ختمتي</b><small>ورد اليوم</small></button><button class="tile" data-go="quranSearch"><i>🔍</i><b>بحث وتفسير</b><small>6236 آية</small></button></div></section>
+<section class="view" id="more" data-view="more"><h1>✨ المزيد</h1><div class="quick"><button class="tile" data-go="settings"><i>⚙️</i><b>الإعدادات</b><small>الخط والمظهر والموقع</small></button><button class="tile" data-go="adhkar"><i>🤲</i><b>الأذكار</b><small>صباحًا ومساءً</small></button><button class="tile" data-go="prayers"><i>🕌</i><b>مواقيت الصلاة</b><small>الأذان وتسجيل الفروض</small></button><button class="tile" data-go="quran"><i>📖</i><b>المفضلة</b><small>القرآن والعلامات</small></button><button class="tile" data-go="khatma"><i>📘</i><b>ختمتي</b><small>ورد اليوم</small></button><button class="tile" data-go="quranSearch"><i>🔍</i><b>بحث وتفسير</b><small>6236 آية</small></button><button class="tile" data-go="tafsirBook"><i>📚</i><b>كتاب التفسير</b><small>كل آية وتفسيرها</small></button><button class="tile" data-go="guide"><i>❔</i><b>دليل الاستخدام</b><small>شرح جميع المميزات</small></button></div><div class="app-rights"><strong>رحلة المسلم</strong> — برمجة وتطوير: <strong>يزيد محمد</strong><div>© 2026 حقوق واجهة التطبيق وبرمجياته الأصلية محفوظة لصاحب المشروع. القرآن والتفسير والتلاوات حقوق مصادرها وناشريها.</div><button class="btn quiet" data-go="guide">📜 طريقة الاستخدام وحقوق المصادر</button></div></section>
 
 <section class="view" id="khatma" data-view="khatma">
  <div class="row wrap"><div><h1>📖 ختمتي الذكية</h1><p class="lead">خطة يومية واقعية من الصفحة الأولى أو من مكانك الحالي.</p></div><button class="btn quiet" data-go="quran">↩ المصحف</button></div>
@@ -354,6 +423,6 @@ body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
  </div></div>
 </section>
 </main>
-<nav class="nav-scroll"><button data-go="home" class="active"><i>⌂</i>الرئيسية</button><button data-go="quran"><i>📖</i>المصحف</button><button data-go="reciters"><i>🎧</i>التلاوات</button><button data-go="prayers"><i>🔔</i>الأذان</button><button data-go="adhkar"><i>🤲</i>الأذكار</button><button data-go="qibla"><i>🧭</i>القبلة</button><button data-go="tasbih"><i>📿</i>السبحة</button><button data-go="more"><i>☷</i>المزيد</button></nav></div>
+<nav class="nav-scroll"><button data-go="home" class="active"><i>⌂</i>الرئيسية</button><button data-go="quran"><i>📖</i>المصحف</button><button data-go="tafsirBook"><i>📚</i>التفسير</button><button data-go="reciters"><i>🎧</i>التلاوات</button><button data-go="prayers"><i>🔔</i>الأذان</button><button data-go="adhkar"><i>🤲</i>الأذكار</button><button data-go="qibla"><i>🧭</i>القبلة</button><button data-go="tasbih"><i>📿</i>السبحة</button><button data-go="more"><i>☷</i>المزيد</button></nav></div>
 <div id="toast" class="toast" role="status"></div>
-<script src="quran-data.js"></script><script src="quran-reader.js"></script><script src="tafsir-data.js"></script><script src="quran-study.js"></script><script src="adhkar-data.js"></script><script src="tasmi-score.js"></script><script src="v3.js"></script></body></html>
+<script src="quran-data.js"></script><script src="quran-reader.js"></script><script src="tafsir-data.js"></script><script src="quran-study.js"></script><script src="adhkar-data.js"></script><script src="tasmi-score.js"></script><script src="tafsir-book.js"></script><script src="v3.js"></script></body></html>
