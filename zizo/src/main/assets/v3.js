@@ -917,6 +917,29 @@ function renderLastListening(){
  label.textContent="آخر استماع: "+String(o.title||headingSura(o.surah))+
   " • عند "+prettyMs(o.position)+" • اضغط «أكمل آخر تلاوة»";
 }
+
+window.onNativeSavedAudioPosition=function(data){
+ try{
+  const state=typeof data==="string"?JSON.parse(data):data;
+  if(!state||!validSavedListening(lastListening)||state.url!==lastListening.url)return;
+  const recorded=Date.parse(lastListening.savedAt||"")||0;
+  if(!Number.isFinite(state.savedAt)||state.savedAt<=recorded)return;
+  if(!Number.isInteger(state.position)||state.position<0||state.position>21600000)return;
+  lastListening.position=state.position;
+  if(Number.isFinite(state.duration)&&state.duration>0)
+   lastListening.duration=state.duration;
+  lastListening.savedAt=new Date(state.savedAt).toISOString();
+  store("lastListening",lastListening);
+  renderLastListening();
+ }catch(error){}
+};
+function refreshNativeAudioBookmark(){
+ try{
+  if(native()&&typeof NativeAndroid.getLastNativeRecitation==="function")
+   window.onNativeSavedAudioPosition(JSON.parse(NativeAndroid.getLastNativeRecitation()));
+ }catch(error){}
+}
+
 function saveListening(force){
  if(V3.playingVerse||!audioUrl||!validAudioServer(audioUrl)&&
     !audioUrl.startsWith("https://cdn.islamic.network/"))return;
@@ -1243,7 +1266,7 @@ const clock={day:dateKey()};setInterval(()=>{tickCountdown();const today=dateKey
 if(StudyIndex&&window.RihlatTafsirBook)
  window.RihlatTafsirBook.init({index:StudyIndex,onOpenQuran:row=>
   openStudyVerse(row).catch(()=>toast("تعذر فتح موضع الآية"))});
-initReciters();renderLastListening();
+initReciters();renderLastListening();refreshNativeAudioBookmark();
 renderDate();renderDailyNoor();setSuras();prepareSearchSurahs();renderReadingState();renderKhatma();renderModes();renderTasbih();renderPrayers();updateBearing();showReaderMode();showQuranAvailability();renderAdhkar();$("fontScale").value=V3.fontScale;v3Font();$("adhanSource").value=read("adhanSource","adhan");callNative("setFullScreenAdhanEnabled",$("adhanFullscreen").checked);readNativeAlarmPermissions();syncNativePrayerCompletion();callNative("setDailyReminderEnabled",$("alertsEnabled").checked&&$("dailyAdhkarAlerts").checked);fetchTimings();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderDailyNoor();renderKhatma();renderReadingState()}});
 if(native())callNative("requestLocationSilently");
