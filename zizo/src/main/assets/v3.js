@@ -388,7 +388,7 @@ function timeText(v){const x=/^(\d+):(\d+)/.exec(v||"");return x?pad(+x[1])+":"+
 function atLocal(t,addDays){const m=/^(\d+):(\d+)/.exec(t||"");if(!m)return null;const d=new Date();d.setHours(+m[1],+m[2],0,0);if(addDays)d.setDate(d.getDate()+addDays);return d}
 function view(name){if(mushafImmersive&&name!=="quran")setMushafFullscreen(false);
  if(S.mode==="tafsirBook"&&name!=="tafsirBook")window.RihlatTafsirBook?.onLeave();
- S.mode=name;document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.dataset.view===name));document.querySelectorAll("nav button").forEach(el=>el.classList.toggle("active",el.dataset.go===name));window.scrollTo(0,0);if(name==="quran"&&!$("quranContent").dataset.loaded)loadPage(V3.page);if(name==="reciters"&&!S.reciters.length)loadReciters();if(name==="qibla"){drawCompass();if(native())callNative("setCompassEnabled",true)}else if(native())callNative("setCompassEnabled",false);if(name==="prayers"){renderPrayers();renderModes()}if(name==="adhkar")renderAdhkar();if(name==="khatma")renderKhatma();if(name==="quranSearch")renderStudySearch(false);
+ S.mode=name;document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.dataset.view===name));document.querySelectorAll("nav button").forEach(el=>el.classList.toggle("active",el.dataset.go===name));window.scrollTo(0,0);if(name==="quran"&&!$("quranContent").dataset.loaded)loadPage(V3.page);if(name==="reciters"&&!recitersFetchAttempted)loadReciters();if(name==="qibla"){drawCompass();if(native())callNative("setCompassEnabled",true)}else if(native())callNative("setCompassEnabled",false);if(name==="prayers"){renderPrayers();renderModes()}if(name==="adhkar")renderAdhkar();if(name==="khatma")renderKhatma();if(name==="quranSearch")renderStudySearch(false);
  if(name==="tafsirBook")window.RihlatTafsirBook?.enter();}
 function setSuras(){juzPages.forEach((v,i)=>{const opt=document.createElement("option");opt.value=i+1;opt.textContent="الجزء "+(i+1);$("juzSelect").appendChild(opt)});["surahSelect","audioSurah"].forEach(id=>{const select=$(id);select.textContent="";S.surahs.forEach(s=>{let option=document.createElement("option");option.value=s.id;option.textContent=s.name;select.appendChild(option)})});$("surahSelect").value=S.suraId;$("audioSurah").value=S.suraId}
 function headingSura(id){return S.surahs[id-1]?.name||"سورة"}
@@ -793,10 +793,61 @@ function showFavorites(){
  });
 }
 
-function initReciters(){// first item is a verified sample from MP3Quran's API documentation
-S.reciters=[{id:1,name:"إبراهيم الأخضر",moshaf:[{server:"https://server6.mp3quran.net/akdr/",surah_list:"1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114"}]}];S.selected=S.reciters[0];renderReciters();}
-async function loadReciters(){initReciters();text("reciterCount","جارٍ تحميل مكتبة القرّاء…");let data;try{data=await fetchJson("https://mp3quran.net/api/v3/reciters?language=ar");if(!Array.isArray(data.reciters)||!data.reciters.length)throw Error("empty");S.reciters=data.reciters.filter(x=>Array.isArray(x.moshaf)&&x.moshaf.some(m=>m.server));let previous=read("reciterId",null);S.selected=S.reciters.find(r=>String(r.id)===String(previous))||S.reciters[0];renderReciters();toast("تم تحميل "+S.reciters.length+" قارئًا");}catch(e){text("reciterCount","تعذر تحميل المزيد — متاح قارئ احتياطي");toast("تأكد من الإنترنت لتحديث قائمة القراء")}}
-function availableMoshaf(r,sura){return r.moshaf.find(m=>{if(!m.server)return false;const list=(m.surah_list||"").split(",").map(Number);return !list.length||list.includes(sura)})}
+
+let recitersFetchAttempted=false,audioPaused=false,lastAudioSave=0;
+let lastListening=read("lastListening",null),currentAudioTitle="",currentAudioSurah=1,currentAudioReciterId=null;
+function validAudioServer(base){
+ try{
+  const u=new URL(String(base||""));
+  return u.protocol==="https:"&&!u.username&&!u.password&&
+   (u.hostname==="mp3quran.net"||u.hostname.endsWith(".mp3quran.net"));
+ }catch(e){return false}
+}
+function cleanReciters(data){
+ const seen=new Set(),out=[];
+ for(const raw of Array.isArray(data)?data:[]){
+  if(!raw||!Number.isInteger(Number(raw.id))||!String(raw.name||"").trim()||!Array.isArray(raw.moshaf))continue;
+  const moshaf=raw.moshaf.filter(m=>m&&validAudioServer(m.server)&&
+   /^\d+(,\d+)*$/.test(String(m.surah_list||m.suras||""))).map(m=>({
+    server:m.server,surah_list:String(m.surah_list||m.suras),name:String(m.name||"")
+   }));
+  if(!moshaf.length||seen.has(String(raw.id)))continue;
+  const id=Number(raw.id);out.push({id,name:String(raw.name).slice(0,100),moshaf});
+  seen.add(String(id));
+ }
+ return out;
+}
+function initReciters(){
+ if(S.reciters.length)return;
+ const bundled=cleanReciters(window.RihlatRecitersDB?.reciters||[]);
+ // Leave a single known static demo only if build artefact lacks catalogue.
+ S.reciters=bundled.length?bundled:[{id:1,name:"إبراهيم الأخضر",moshaf:[{
+  server:"https://server6.mp3quran.net/akdr/",
+  surah_list:Array.from({length:114},(_,i)=>i+1).join(",")
+ }]}];
+ const previous=read("reciterId",null);
+ S.selected=S.reciters.find(r=>String(r.id)===String(previous))||S.reciters[0];
+ renderReciters();
+}
+async function loadReciters(force=false){
+ if(recitersFetchAttempted&&!force)return;
+ recitersFetchAttempted=true;
+ initReciters();
+ text("reciterCount","جارٍ تحديث مكتبة القراء...");
+ try{
+  const data=await fetchJson("https://mp3quran.net/api/v3/reciters?language=ar");
+  const verified=cleanReciters(data.reciters);
+  if(verified.length<25)throw Error("Invalid or incomplete official catalogue");
+  const previous=S.selected?.id||read("reciterId",null);
+  S.reciters=verified;
+  S.selected=S.reciters.find(r=>String(r.id)===String(previous))||S.reciters[0];
+  renderReciters();
+  toast("تم تحديث قائمة "+verified.length+" قارئًا من MP3Quran");
+ }catch(error){
+  renderReciters();
+  audioStatus(S.audioActive?"التلاوة تعمل":"القائمة محفوظة • تشغيل التلاوات يحتاج الإنترنت");
+ }
+}
 
 function renderReciters(){
  const search=$("reciterSearch").value.trim();
@@ -816,9 +867,12 @@ function renderReciters(){
 function availableMoshaf(r,sura){
  if(!r||!Array.isArray(r.moshaf))return null;
  return r.moshaf.find(m=>{
-  if(!m.server?.startsWith("https://"))return false;
-  const list=String(m.surah_list||m.suras||"").split(",").map(Number);
-  return !list.some(Number.isFinite)||list.includes(sura);
+  if(!validAudioServer(m.server))return false;
+  const raw=String(m.surah_list||m.suras||"").trim();
+  const list=raw.split(",").map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=114);
+  // Do not pretend a reciter owns a recording when the catalogue lacks a
+  // concrete chapter number; avoid a broken HTTP request.
+  return list.includes(sura);
  });
 }
 function selectedAudio(){
@@ -985,6 +1039,8 @@ case"openBookmark":{const b=read("bookmark",null);if(!b){toast("لا توجد ع
 case"fontUp":S.readerSize=Math.min(46,S.readerSize+2);persist();document.querySelectorAll(".ayahs").forEach(x=>x.style.fontSize=S.readerSize+"px");break;
 case"fontDown":S.readerSize=Math.max(18,S.readerSize-2);persist();document.querySelectorAll(".ayahs").forEach(x=>x.style.fontSize=S.readerSize+"px");break;
 case"loadMoreReciters":S.visibleReciters+=20;renderReciters();break;
+case"refreshReciters":loadReciters(true);break;
+case"resumeLastRecitation":resumeLastRecitation();break;
 case"toggleAudio":toggleAudio();break;case"stopAudio":stopAudio();break;
 case"tasbihTap":{const k=S.phrase;S.tasbihCounters[k]=(S.tasbihCounters[k]||0)+1;
 if(V3.activeDhikr&&V3.activeDhikr.phrase===k){const dayKey=dateKey()+":"+V3.activeDhikr.category+":"+V3.activeDhikr.id;V3.adhkarCounts[dayKey]=(V3.adhkarCounts[dayKey]||0)+1;store("adhkarCounts",V3.adhkarCounts)}
@@ -1062,6 +1118,7 @@ const clock={day:dateKey()};setInterval(()=>{tickCountdown();const today=dateKey
 if(StudyIndex&&window.RihlatTafsirBook)
  window.RihlatTafsirBook.init({index:StudyIndex,onOpenQuran:row=>
   openStudyVerse(row).catch(()=>toast("تعذر فتح موضع الآية"))});
+initReciters();
 renderDate();renderDailyNoor();setSuras();prepareSearchSurahs();renderReadingState();renderKhatma();renderModes();renderTasbih();renderPrayers();updateBearing();showReaderMode();showQuranAvailability();renderAdhkar();$("fontScale").value=V3.fontScale;v3Font();$("adhanSource").value=read("adhanSource","adhan");callNative("setFullScreenAdhanEnabled",$("adhanFullscreen").checked);readNativeAlarmPermissions();syncNativePrayerCompletion();callNative("setDailyReminderEnabled",$("alertsEnabled").checked&&$("dailyAdhkarAlerts").checked);fetchTimings();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderDailyNoor();renderKhatma();renderReadingState()}});
 if(native())callNative("requestLocationSilently");
