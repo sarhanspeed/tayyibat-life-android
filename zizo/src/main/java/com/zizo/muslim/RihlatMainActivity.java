@@ -235,6 +235,7 @@ public class RihlatMainActivity extends Activity {
             payload.put("exact",PrayerScheduler.hasExactPermission(this));
             payload.put("fullScreenPermission",AdhanAlertManager.permissionGranted(this));
             payload.put("fullScreenEnabled",AdhanAlertManager.wantsFullScreen(this));
+            payload.put("scheduleConfigured",PrayerScheduler.hasSavedSchedule(this));
             if(Build.VERSION.SDK_INT>=26&&manager!=null){
                 NotificationChannel adhan=manager.getNotificationChannel(AdhanAlertManager.CHANNEL);
                 NotificationChannel early=manager.getNotificationChannel(PrayerScheduler.CH_PRE);
@@ -304,6 +305,17 @@ public class RihlatMainActivity extends Activity {
         }
         @JavascriptInterface public String getAlarmPermissionState(){
             return alarmPermissionsJson();
+        }
+        @JavascriptInterface public void openBatterySettings(){
+            runOnUiThread(()->{
+                Intent settings=new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                try{startActivity(settings);}
+                catch(Exception ignored){
+                    Intent fallback=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:"+getPackageName()));
+                    try{startActivity(fallback);}catch(Exception ignored2){}
+                }
+            });
         }
         @JavascriptInterface public void setPrayerDoneToday(String key,boolean done){
             if(PrayerCompletionStore.isPrayerKey(key))
