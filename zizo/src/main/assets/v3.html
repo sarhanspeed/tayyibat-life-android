@@ -210,6 +210,9 @@ body.night .guide-credit{color:#c9e5d4}
 .audio-extra-actions{justify-content:center}
 .audio-extra-actions .btn{flex:1 1 135px;min-height:40px}
 #lastRecitationInfo{margin-top:10px;color:var(--muted);line-height:1.7}
+
+.study-health{font-size:12px;line-height:2;color:var(--text);border:1px solid var(--border);background:var(--card);border-radius:12px;padding:10px;margin:9px 0}
+.study-health.warn{border-color:#c89a59}
 </style></head>
 <body><div class="app"><header><div class="brand"><div><div class="name">رحلة <span>المسلم</span></div><small>ZIZO • رفيقك إلى الطمأنينة</small></div><div class="badge-logo">☪</div></div><div class="header-info"><span id="dateText">السلام عليكم ورحمة الله</span><button class="head-chip" data-action="locate">📍 <span id="cityText">المنصورة</span></button></div></header>
 <main>
@@ -347,7 +350,8 @@ body.night .guide-credit{color:#c9e5d4}
  <div class="divider"></div>
  <div class="row"><span><b>🌙 ظهور شاشة الأذان على شاشة القفل</b><small class="tiny" style="display:block">واجهة الصلاة ووقتها ومكانها وزر «تم أداء الصلاة»</small></span><input type="checkbox" id="adhanFullscreen" checked></div>
  <p class="tiny" id="alarmPermissionSummary" role="status">افحص صلاحيات الإشعارات والمنبّه وشاشة الأذان.</p>
- <div class="row wrap"><button class="btn alt" data-action="fullScreenPermission">📲 السماح بواجهة الأذان</button><button class="btn quiet" data-action="previewAdhanScreen">👁️ معاينة الواجهة</button><button class="btn quiet" data-action="refreshAlarmPermission">✓ فحص الصلاحيات</button><button class="btn" data-action="testAdhanInMinute">🧪 اختبار أذان بعد دقيقة</button></div>
+ <div id="alarmHealthDetails" class="study-health" role="status">سيظهر هنا إذا كانت أي قناة أو إعداد توفير طاقة يمنع التنبيهات أو يؤخرها.</div>
+ <div class="row wrap"><button class="btn alt" data-action="fullScreenPermission">📲 السماح بواجهة الأذان</button><button class="btn quiet" data-action="previewAdhanScreen">👁️ معاينة الواجهة</button><button class="btn quiet" data-action="refreshAlarmPermission">✓ فحص الصلاحيات</button><button class="btn" data-action="testAdhanInMinute">🧪 اختبار أذان بعد دقيقة</button><button class="btn quiet" data-action="openBatterySettings">🔋 إعدادات البطارية</button></div>
  <div class="divider"></div><div id="prayerModes"></div><div class="divider"></div><label class="label">صوت الأذان</label><select class="full" id="adhanSource"><option value="adhan">الأذان الكامل المضمّن</option><option value="custom">صوت من جهازك</option></select><div style="height:10px"></div><button class="btn alt" data-action="chooseAdhan">🎵 اختيار ملف أذان من الجهاز</button>
 <p class="tiny" id="customAdhanStatus">يمكن اختيار ملف صوت يدعمه هاتفك وسيتم استخدامه للأذان.</p><div class="divider"></div><div class="row wrap"><button class="btn" data-action="permissions">🔔 منح أذونات التنبيه</button><button class="btn alt" data-action="exactAlarms">⏰ ضبط التنبيه الدقيق</button><button class="btn quiet" data-action="testAdhan">▶ تجربة الأذان</button></div><p class="tiny" id="alarmStatus">ستتم جدولة الأذان من مواقيت مدينتك.</p></div>
 <div class="card"><div class="row"><b>صلوات اليوم</b><span class="tiny" id="prayedTotal">0 من 5</span></div><div class="divider"></div><div id="prayerChecks"></div></div>
