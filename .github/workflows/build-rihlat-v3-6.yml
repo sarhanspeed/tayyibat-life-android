@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - rihlat-v3-2-inplace-update
-      - rihlat-v3-1-quran-compass-fix
       - rihlat-v3-6-khatma-tafsir-search
     paths:
       - 'zizo/**'

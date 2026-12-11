@@ -143,7 +143,10 @@ async function openStudyVerse(record,scrollRatio){
    }
    requestAnimationFrame(syncMushafRail);
   }
-  rememberReading(ay,typeof scrollRatio==="number"?scrollRatio:0);
+  const currentPage=currentMushafPage();
+  const currentRatio=currentPage&&currentPage.scrollHeight>currentPage.clientHeight
+   ?currentPage.scrollTop/(currentPage.scrollHeight-currentPage.clientHeight):0;
+  rememberReading(ay,currentRatio);
  }
 }
 function continueReading(){
@@ -213,10 +216,20 @@ function markKhatmaTo(page){
 }
 function startKhatmaReading(){
  if(!KhatmaPlan){view("khatma");return}
+ const st=window.RihlatStudy.status(KhatmaPlan);
+ if(st.completed){toast("مبارك، ختمتك مكتملة");return}
  const next=Math.min(604,Math.max(KhatmaPlan.startPage,KhatmaPlan.completedPage+1));
+ const position=StudyIndex&&window.RihlatStudy.validPosition(lastReading,StudyIndex);
+ // Resume the *actual last ayah* only if it lies inside today's unfinished
+ // khatma portion. Never skip unconfirmed pages.
+ if(position&&position.page>=next&&position.page<=Math.max(next,st.targetToday)){
+  const verse=StudyIndex.get(position.surah,position.verse);
+  if(verse){openStudyVerse(verse,position.ratio).catch(()=>toast("تعذر استكمال الورد"));return}
+ }
  const first=QuranIndex?.page(next)?.[0];
  if(!first){toast("تعذر العثور على الصفحة");return}
- openStudyVerse(StudyIndex.get(first.surah.number,first.numberInSurah)).catch(()=>toast("تعذر عرض الورد"));
+ openStudyVerse(StudyIndex.get(first.surah.number,first.numberInSurah))
+  .catch(()=>toast("تعذر عرض الورد"));
 }
 function renderStudySearch(append){
  const query=$("verseSearch").value.trim();
@@ -309,11 +322,27 @@ window.onNativeAlarmPermissionState=function(info){
   const p=typeof info==="string"?JSON.parse(info):info;
   if(!p)return;
   const parts=[
-   "الإشعارات "+(p.notifications?"✓":"✗"),
-   "الأذان في موعده "+(p.exact?"✓":"يحتاج سماح"),
-   "ملء الشاشة "+(p.fullScreenPermission?"✓":"يحتاج سماح")
+   "الإشعارات "+(p.notifications?"✓":"غير مسموحة"),
+   "المنبّهات الدقيقة "+(p.exact?"✓":"تحتاج إذن"),
+   "شاشة الأذان "+(p.fullScreenPermission?"✓":"تحتاج إذن")
   ];
-  text("alarmPermissionSummary",parts.join(" • ")+(!p.fullScreenEnabled?" • شاشة الأذان التلقائية معطلة":""));
+  text("alarmPermissionSummary",parts.join(" • "));
+  const problems=[];
+  if(!p.notifications)problems.push("إشعارات التطبيق غير مسموحة أو محظورة من إعدادات الهاتف.");
+  if(!p.exact)problems.push("المنبهات الدقيقة غير مسموحة؛ قد تتأخر مواقيت الأذان.");
+  if(!p.fullScreenPermission&&p.fullScreenEnabled)problems.push("شاشة الأذان الكاملة غير مسموحة؛ سيظهر إشعار بدل الشاشة.");
+  if(!p.fullScreenEnabled)problems.push("ظهور شاشة الأذان على القفل مُعطّل من التطبيق.");
+  if(p.adhanChannel===false)problems.push("قناة إشعار الأذان مغلقة من أندرويد.");
+  if(p.earlyChannel===false)problems.push("قناة التذكير قبل الصلاة مغلقة.");
+  if(p.dailyChannel===false)problems.push("قناة الذكر اليومي مغلقة.");
+  if(p.scheduleConfigured===false)problems.push("لم يتم حفظ جدول الصلاة بعد؛ اختر مدينة وحدّث المواقيت بالإنترنت.");
+  if(p.powerSaver===true)problems.push("وضع توفير الطاقة مفعّل وقد يؤخّر بعض التنبيهات.");
+  const box=$("alarmHealthDetails");
+  box.classList.toggle("warn",problems.length>0);
+  box.textContent=problems.length?problems.join(" • "):
+   "✓ الصلاحيات الأساسية تسمح بالتنبيهات على هذا الجهاز. اختبر الأذان بعد دقيقة مع قفل الشاشة؛ بعض الشركات تفرض قيودًا إضافية.";
+  if(p.batteryUnrestricted===false&&p.powerSaver===true)
+   box.textContent+=" راجع إعدادات بطارية التطبيق إذا ظهر تأخير.";
  }catch(e){}
 };
 window.onNativePrayerCompletion=function(info){
@@ -373,7 +402,10 @@ function getDone(){let today=dateKey();if(S.prayerDone.date!==today)S.prayerDone
 function pad(n){return String(n).padStart(2,"0")}
 function timeText(v){const x=/^(\d+):(\d+)/.exec(v||"");return x?pad(+x[1])+":"+pad(+x[2]):"--:--"}
 function atLocal(t,addDays){const m=/^(\d+):(\d+)/.exec(t||"");if(!m)return null;const d=new Date();d.setHours(+m[1],+m[2],0,0);if(addDays)d.setDate(d.getDate()+addDays);return d}
-function view(name){if(mushafImmersive&&name!=="quran")setMushafFullscreen(false);S.mode=name;document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.dataset.view===name));document.querySelectorAll("nav button").forEach(el=>el.classList.toggle("active",el.dataset.go===name));window.scrollTo(0,0);if(name==="quran"&&!$("quranContent").dataset.loaded)loadPage(V3.page);if(name==="reciters"&&!S.reciters.length)loadReciters();if(name==="qibla"){drawCompass();if(native())callNative("setCompassEnabled",true)}else if(native())callNative("setCompassEnabled",false);if(name==="prayers"){renderPrayers();renderModes()}if(name==="adhkar")renderAdhkar();if(name==="khatma")renderKhatma();if(name==="quranSearch")renderStudySearch(false);}
+function view(name){if(mushafImmersive&&name!=="quran")setMushafFullscreen(false);
+ if(S.mode==="tafsirBook"&&name!=="tafsirBook")window.RihlatTafsirBook?.onLeave();
+ S.mode=name;document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.dataset.view===name));document.querySelectorAll("nav button").forEach(el=>el.classList.toggle("active",el.dataset.go===name));window.scrollTo(0,0);if(name==="quran"&&!$("quranContent").dataset.loaded)loadPage(V3.page);if(name==="reciters"&&!recitersFetchAttempted)loadReciters();if(name==="qibla"){drawCompass();if(native())callNative("setCompassEnabled",true)}else if(native())callNative("setCompassEnabled",false);if(name==="prayers"){renderPrayers();renderModes();readNativeAlarmPermissions()}if(name==="adhkar")renderAdhkar();if(name==="khatma")renderKhatma();if(name==="quranSearch")renderStudySearch(false);
+ if(name==="tafsirBook")window.RihlatTafsirBook?.enter();}
 function setSuras(){juzPages.forEach((v,i)=>{const opt=document.createElement("option");opt.value=i+1;opt.textContent="الجزء "+(i+1);$("juzSelect").appendChild(opt)});["surahSelect","audioSurah"].forEach(id=>{const select=$(id);select.textContent="";S.surahs.forEach(s=>{let option=document.createElement("option");option.value=s.id;option.textContent=s.name;select.appendChild(option)})});$("surahSelect").value=S.suraId;$("audioSurah").value=S.suraId}
 function headingSura(id){return S.surahs[id-1]?.name||"سورة"}
 function renderDate(){text("dateText",new Date().toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"}));text("cityText",S.city);text("locationState","الموقع الحالي: "+S.city)}
@@ -398,7 +430,8 @@ async function fetchJson(url){
  try{const r=await fetch(url,{signal:controller.signal,cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}
  finally{clearTimeout(timer)}
 }
-function sendSchedule(){if(!S.prayers)return;const modes={};names.forEach((n,i)=>modes[keys[i]]=$("mode"+keys[i])?.value||"adhan");const payload={date:dateKey(),lat:S.lat,lon:S.lon,method:S.method,city:S.city,timezone:cachedPrayerTimezone,calendar:cachedPrayerCalendar,enabled:$("alertsEnabled").checked,prePrayerEnabled:$("prePrayerAlerts").checked,dailyDhikrEnabled:$("dailyAdhkarAlerts").checked,modes,times:S.prayers,tomorrow:S.tomorrow||S.prayers,done:getDone(),adhanSource:$("adhanSource").value};callNative("schedulePrayerAlarms",JSON.stringify(payload));}
+function sendSchedule(){if(!S.prayers)return;const modes={};names.forEach((n,i)=>modes[keys[i]]=$("mode"+keys[i])?.value||"adhan");const payload={date:dateKey(),lat:S.lat,lon:S.lon,method:S.method,city:S.city,timezone:cachedPrayerTimezone,calendar:cachedPrayerCalendar,enabled:$("alertsEnabled").checked,prePrayerEnabled:$("prePrayerAlerts").checked,dailyDhikrEnabled:$("dailyAdhkarAlerts").checked,modes,times:S.prayers,tomorrow:S.tomorrow||S.prayers,done:getDone(),adhanSource:$("adhanSource").value};callNative("schedulePrayerAlarms",JSON.stringify(payload));
+ if(native())setTimeout(readNativeAlarmPermissions,900);}
 async function fetchTimings(){
  const generation=++prayerFetchGeneration;
  text("nextPrayer","جارٍ التحديث...");
@@ -777,10 +810,61 @@ function showFavorites(){
  });
 }
 
-function initReciters(){// first item is a verified sample from MP3Quran's API documentation
-S.reciters=[{id:1,name:"إبراهيم الأخضر",moshaf:[{server:"https://server6.mp3quran.net/akdr/",surah_list:"1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114"}]}];S.selected=S.reciters[0];renderReciters();}
-async function loadReciters(){initReciters();text("reciterCount","جارٍ تحميل مكتبة القرّاء…");let data;try{data=await fetchJson("https://mp3quran.net/api/v3/reciters?language=ar");if(!Array.isArray(data.reciters)||!data.reciters.length)throw Error("empty");S.reciters=data.reciters.filter(x=>Array.isArray(x.moshaf)&&x.moshaf.some(m=>m.server));let previous=read("reciterId",null);S.selected=S.reciters.find(r=>String(r.id)===String(previous))||S.reciters[0];renderReciters();toast("تم تحميل "+S.reciters.length+" قارئًا");}catch(e){text("reciterCount","تعذر تحميل المزيد — متاح قارئ احتياطي");toast("تأكد من الإنترنت لتحديث قائمة القراء")}}
-function availableMoshaf(r,sura){return r.moshaf.find(m=>{if(!m.server)return false;const list=(m.surah_list||"").split(",").map(Number);return !list.length||list.includes(sura)})}
+
+let recitersFetchAttempted=false,audioPaused=false,lastAudioSave=0;
+let lastListening=read("lastListening",null),currentAudioTitle="",currentAudioSurah=1,currentAudioReciterId=null;
+function validAudioServer(base){
+ try{
+  const u=new URL(String(base||""));
+  return u.protocol==="https:"&&!u.username&&!u.password&&
+   (u.hostname==="mp3quran.net"||u.hostname.endsWith(".mp3quran.net"));
+ }catch(e){return false}
+}
+function cleanReciters(data){
+ const seen=new Set(),out=[];
+ for(const raw of Array.isArray(data)?data:[]){
+  if(!raw||!Number.isInteger(Number(raw.id))||!String(raw.name||"").trim()||!Array.isArray(raw.moshaf))continue;
+  const moshaf=raw.moshaf.filter(m=>m&&validAudioServer(m.server)&&
+   /^\d+(,\d+)*$/.test(String(m.surah_list||m.suras||""))).map(m=>({
+    server:m.server,surah_list:String(m.surah_list||m.suras),name:String(m.name||"")
+   }));
+  if(!moshaf.length||seen.has(String(raw.id)))continue;
+  const id=Number(raw.id);out.push({id,name:String(raw.name).slice(0,100),moshaf});
+  seen.add(String(id));
+ }
+ return out;
+}
+function initReciters(){
+ if(S.reciters.length)return;
+ const bundled=cleanReciters(window.RihlatRecitersDB?.reciters||[]);
+ // Leave a single known static demo only if build artefact lacks catalogue.
+ S.reciters=bundled.length?bundled:[{id:1,name:"إبراهيم الأخضر",moshaf:[{
+  server:"https://server6.mp3quran.net/akdr/",
+  surah_list:Array.from({length:114},(_,i)=>i+1).join(",")
+ }]}];
+ const previous=read("reciterId",null);
+ S.selected=S.reciters.find(r=>String(r.id)===String(previous))||S.reciters[0];
+ renderReciters();
+}
+async function loadReciters(force=false){
+ if(recitersFetchAttempted&&!force)return;
+ recitersFetchAttempted=true;
+ initReciters();
+ text("reciterCount","جارٍ تحديث مكتبة القراء...");
+ try{
+  const data=await fetchJson("https://mp3quran.net/api/v3/reciters?language=ar");
+  const verified=cleanReciters(data.reciters);
+  if(verified.length<25)throw Error("Invalid or incomplete official catalogue");
+  const previous=S.selected?.id||read("reciterId",null);
+  S.reciters=verified;
+  S.selected=S.reciters.find(r=>String(r.id)===String(previous))||S.reciters[0];
+  renderReciters();
+  toast("تم تحديث قائمة "+verified.length+" قارئًا من MP3Quran");
+ }catch(error){
+  renderReciters();
+  audioStatus(S.audioActive?"التلاوة تعمل":"القائمة محفوظة • تشغيل التلاوات يحتاج الإنترنت");
+ }
+}
 
 function renderReciters(){
  const search=$("reciterSearch").value.trim();
@@ -800,9 +884,12 @@ function renderReciters(){
 function availableMoshaf(r,sura){
  if(!r||!Array.isArray(r.moshaf))return null;
  return r.moshaf.find(m=>{
-  if(!m.server?.startsWith("https://"))return false;
-  const list=String(m.surah_list||m.suras||"").split(",").map(Number);
-  return !list.some(Number.isFinite)||list.includes(sura);
+  if(!validAudioServer(m.server))return false;
+  const raw=String(m.surah_list||m.suras||"").trim();
+  const list=raw.split(",").map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=114);
+  // Do not pretend a reciter owns a recording when the catalogue lacks a
+  // concrete chapter number; avoid a broken HTTP request.
+  return list.includes(sura);
  });
 }
 function selectedAudio(){
@@ -812,41 +899,162 @@ function selectedAudio(){
  const base=m.server.endsWith("/")?m.server:m.server+"/";
  return base+String(n).padStart(3,"0")+".mp3";
 }
+
 function audioStatus(s){text("audioStatus",s)}
-function playAudioUrl(url,title,repeat){
- audioUrl=url;V3.audioPosition=0;V3.audioDuration=0;
- if(!callNative("playRecitation",url,title,title,!!repeat)){
-  audioPlayer.style.display="block";audioPlayer.loop=!!repeat;audioPlayer.src=url;
-  audioPlayer.play().catch(()=>toast("تعذر تشغيل الصوت؛ جرّب قارئًا آخر أو تحقق من الإنترنت"));
+function validSavedListening(o){
+ return o&&o.schema===1&&typeof o.url==="string"&&o.url.length<1024&&
+  (o.url.startsWith("https://cdn.islamic.network/")||validAudioServer(o.url))&&
+  Number.isInteger(o.surah)&&o.surah>=1&&o.surah<=114&&
+  Number.isFinite(o.position)&&o.position>=0&&o.position<=21600000;
+}
+function renderLastListening(){
+ const label=$("lastRecitationInfo"),button=$("resumeLastRecitation");
+ const o=lastListening;
+ if(!validSavedListening(o)){
+  button.disabled=true;label.textContent="لم يتم حفظ تلاوة سابقة بعد.";return;
  }
- S.audioActive=true;text("playToggle","Ⅱ");audioStatus("جارٍ تهيئة المشغّل الصوتي...");
+ button.disabled=false;
+ label.textContent="آخر استماع: "+String(o.title||headingSura(o.surah))+
+  " • عند "+prettyMs(o.position)+" • اضغط «أكمل آخر تلاوة»";
+}
+
+window.onNativeSavedAudioPosition=function(data){
+ try{
+  const state=typeof data==="string"?JSON.parse(data):data;
+  if(!state||!validSavedListening(lastListening)||state.url!==lastListening.url)return;
+  const recorded=Date.parse(lastListening.savedAt||"")||0;
+  if(!Number.isFinite(state.savedAt)||state.savedAt<=recorded)return;
+  if(!Number.isInteger(state.position)||state.position<0||state.position>21600000)return;
+  lastListening.position=state.position;
+  if(Number.isFinite(state.duration)&&state.duration>0)
+   lastListening.duration=state.duration;
+  lastListening.savedAt=new Date(state.savedAt).toISOString();
+  store("lastListening",lastListening);
+  renderLastListening();
+ }catch(error){}
+};
+function refreshNativeAudioBookmark(){
+ try{
+  if(native()&&typeof NativeAndroid.getLastNativeRecitation==="function")
+   window.onNativeSavedAudioPosition(JSON.parse(NativeAndroid.getLastNativeRecitation()));
+ }catch(error){}
+}
+
+function saveListening(force){
+ if(V3.playingVerse||!audioUrl||!validAudioServer(audioUrl)&&
+    !audioUrl.startsWith("https://cdn.islamic.network/"))return;
+ if(!force&&Date.now()-lastAudioSave<4500)return;
+ const pos=Math.max(0,Math.floor(Number(V3.audioPosition)||0));
+ if(pos<1000&&!force)return;
+ lastAudioSave=Date.now();
+ lastListening={
+  schema:1,url:audioUrl,title:currentAudioTitle||headingSura(currentAudioSurah),
+  reciterId:currentAudioReciterId,surah:currentAudioSurah,
+  position:pos,duration:Math.max(0,Number(V3.audioDuration)||0),
+  savedAt:new Date().toISOString()
+ };
+ store("lastListening",lastListening);renderLastListening();
+}
+function playAudioUrl(url,title,repeat,initialPosition){
+ if(!url||url.length>1024)return;
+ audioUrl=url;audioPaused=false;S.audioActive=false;
+ V3.audioPosition=Math.max(0,Number(initialPosition)||0);V3.audioDuration=0;
+ currentAudioTitle=title;currentAudioSurah=Number($("audioSurah").value)||1;
+ currentAudioReciterId=S.selected?.id||null;
+ const startAt=Math.max(0,Math.min(21600000,Math.floor(Number(initialPosition)||0)));
+ const n= startAt>0
+   ?callNative("playRecitationAt",url,title,startAt,!!repeat)
+   :callNative("playRecitation",url,title,"",!!repeat);
+ if(!n){
+  audioPlayer.style.display="block";audioPlayer.loop=!!repeat;
+  audioPlayer.src=url;audioPlayer.load();
+  if(startAt){
+   audioPlayer.addEventListener("loadedmetadata",()=>{
+    if(Number.isFinite(audioPlayer.duration)&&audioPlayer.duration>0)
+     audioPlayer.currentTime=Math.min(startAt/1000,Math.max(0,audioPlayer.duration-1));
+   },{once:true});
+  }
+  audioPlayer.play().catch(()=>window.onNativeAudio("error"));
+ }
+ audioStatus(startAt?"جارٍ استكمال التلاوة من "+prettyMs(startAt):"جارٍ تحميل التلاوة...");
+ text("playToggle","Ⅱ");S.audioActive=true;
 }
 function toggleAudio(forceStart){
  if(!S.selected){toast("اختر قارئًا أولًا");return}
  const url=selectedAudio();if(!url)return;
  if(S.audioActive&&!forceStart&&audioUrl===url){
+  saveListening(true);
   if(!callNative("pauseRecitation"))audioPlayer.pause();
-  S.audioActive=false;text("playToggle","▶");audioStatus("متوقف مؤقتًا");return
+  S.audioActive=false;audioPaused=true;
+  text("playToggle","▶");audioStatus("متوقف مؤقتًا — اضغط تشغيل للاستكمال");return;
+ }
+ if(audioPaused&&!forceStart&&url===audioUrl){
+  // Android's same-URL PLAY resumes its existing MediaPlayer without resetting
+  // the seek position; HTMLAudioElement.play() works the same on web.
+  if(!callNative("playRecitation",url,currentAudioTitle,"",false))
+   audioPlayer.play().catch(()=>window.onNativeAudio("error"));
+  audioPaused=false;S.audioActive=true;
+  text("playToggle","Ⅱ");audioStatus("جارٍ متابعة التلاوة...");return;
  }
  if(V3.playingVerse||url!==audioUrl)V3.playingVerse=false;
- playAudioUrl(url,S.selected.name+" • "+headingSura(Number($("audioSurah").value)),false);
+ playAudioUrl(url,S.selected.name+" • "+headingSura(Number($("audioSurah").value)),false,0);
+}
+function resumeLastRecitation(){
+ if(!validSavedListening(lastListening)){
+  toast("لا توجد تلاوة سابقة صالحة للاستكمال");return;
+ }
+ const item=lastListening;
+ const reciter=S.reciters.find(r=>String(r.id)===String(item.reciterId));
+ if(reciter){S.selected=reciter;store("reciterId",reciter.id)}
+ $("audioSurah").value=String(item.surah);
+ V3.playingVerse=false;V3.selectedSource="surah";
+ view("reciters");renderReciters();
+ const from=item.duration>0&&item.position>=item.duration-2500?0:item.position;
+ playAudioUrl(item.url,item.title||headingSura(item.surah),false,from);
 }
 function stopAudio(){
- callNative("stopRecitation");audioPlayer.pause();audioPlayer.removeAttribute("src");audioPlayer.load();
- S.audioActive=false;audioUrl=null;text("playToggle","▶");audioStatus("تم إيقاف التلاوة");
+ saveListening(true);
+ callNative("stopRecitation");
+ audioPlayer.pause();audioPlayer.removeAttribute("src");audioPlayer.load();
+ S.audioActive=false;audioPaused=false;audioUrl=null;text("playToggle","▶");
+ audioStatus("تم إيقاف التلاوة");
 }
 window.onNativeAudio=function(state){
- if(state==="error"){S.audioActive=false;text("playToggle","▶");audioStatus("تعذر تشغيل الملف الصوتي. تأكد من الإنترنت أو جرّب قارئًا آخر.");toast("فشل تحميل الصوت")}
- else if(state==="playing"){S.audioActive=true;text("playToggle","Ⅱ");audioStatus(V3.playingVerse?"تشغيل آية محددة":"تشغيل متواصل للسورة")}
- else if(state==="paused"){S.audioActive=false;text("playToggle","▶");audioStatus("متوقف مؤقتًا")}
- else if(state==="ended"||state==="stopped"){S.audioActive=false;text("playToggle","▶");audioStatus("انتهت التلاوة")}
+ if(state==="error"){
+  S.audioActive=false;audioPaused=false;text("playToggle","▶");
+  audioStatus("تعذر تشغيل الصوت. جرّب الاتصال أو قارئًا آخر.");
+  toast("فشل تشغيل التلاوة من مصدر الصوت");
+ }else if(state==="buffering"){
+  audioStatus("جارٍ تحميل الصوت... تحقق من اتصال الإنترنت");
+ }else if(state==="playing"){
+  S.audioActive=true;audioPaused=false;text("playToggle","Ⅱ");
+  audioStatus(V3.playingVerse?"تشغيل الآية المحددة":"تشغيل متواصل للسورة");
+ }else if(state==="paused"){
+  saveListening(true);S.audioActive=false;audioPaused=true;
+  text("playToggle","▶");audioStatus("متوقف مؤقتًا — اضغط تشغيل للاستكمال");
+ }else if(state==="ended"||state==="stopped"){
+  // "ended" is not saved as a completed-surah check-in to avoid false progress.
+  if(state==="stopped")saveListening(true);
+  S.audioActive=false;audioPaused=false;text("playToggle","▶");
+  audioStatus(state==="ended"?"انتهت التلاوة":"تم إيقاف التلاوة");
+ }
 };
 window.onNativeAudioProgress=function(position,duration){
- V3.audioPosition=Math.max(0,Number(position)||0);V3.audioDuration=Math.max(0,Number(duration)||0);
+ V3.audioPosition=Math.max(0,Number(position)||0);
+ V3.audioDuration=Math.max(0,Number(duration)||0);
  $("audioSeek").max=Math.max(1,V3.audioDuration);
- if(!$("audioSeek").matches(":active"))$("audioSeek").value=Math.min(V3.audioPosition,V3.audioDuration);
- text("audioPosition",prettyMs(V3.audioPosition));text("audioDuration",prettyMs(V3.audioDuration));
+ if(!$("audioSeek").matches(":active"))
+  $("audioSeek").value=Math.min(V3.audioPosition,V3.audioDuration);
+ text("audioPosition",prettyMs(V3.audioPosition));
+ text("audioDuration",prettyMs(V3.audioDuration));
+ if(S.audioActive)saveListening(false);
 };
+audioPlayer.addEventListener("timeupdate",()=>{
+ if(!native())window.onNativeAudioProgress(audioPlayer.currentTime*1000,
+  Number.isFinite(audioPlayer.duration)?audioPlayer.duration*1000:0);
+});
+audioPlayer.addEventListener("ended",()=>{if(!native())window.onNativeAudio("ended")});
+audioPlayer.addEventListener("error",()=>{if(!native())window.onNativeAudio("error")});
 
 function renderTasbih(){V3.customPhrases.forEach(x=>{if(!Array.from($("tasbihPhrase").options).some(opt=>opt.value===x)){const opt=document.createElement("option");opt.value=x;opt.textContent=x.length>65?x.slice(0,62)+"…":x;$("tasbihPhrase").appendChild(opt)}});const k=S.phrase;text("phraseText",k);text("tasbihCount",S.tasbihCounters[k]||0);text("tasbihGoal","الهدف: "+S.goal+" • المتبقي "+Math.max(0,S.goal-(S.tasbihCounters[k]||0)));$("tasbihPhrase").value=k}
 function renderModes(){const modes=read("modes",{});$("prayerModes").textContent="";names.forEach((name,i)=>{let item=document.createElement("div");item.className="prayer-setting";const label=document.createElement("div");label.innerHTML='<span class="name">'+name+'</span><small>'+timeText(S.prayers&&S.prayers[keys[i]])+'</small>';let sel=document.createElement("select");sel.id="mode"+keys[i];for(const [v,title] of [["adhan","🔊 أذان"],["tone","🔔 رنّة"],["vibrate","📳 اهتزاز"],["off","🔕 إيقاف"]]){let opt=document.createElement("option");opt.value=v;opt.textContent=title;sel.appendChild(opt)}sel.value=modes[keys[i]]||"adhan";sel.addEventListener("change",()=>{const obj=read("modes",{});obj[keys[i]]=sel.value;store("modes",obj);sendSchedule();toast("تم تحديث تنبيه "+name)});item.append(label,sel);$("prayerModes").appendChild(item)});}
@@ -905,7 +1113,7 @@ window.onBackupImported=function(raw){
  try{
   const o=JSON.parse(raw);
   if(o.schema!=="rihlat-backup-v3"||typeof o.data!=="object"||Array.isArray(o.data))throw Error("صيغة غير مدعومة");
-  const allowed=["rl_state","rl_bookmark","rl_favoriteAyahs","rl_favoriteReciters","rl_customPhrases","rl_adhkarCounts","rl_activeDhikr","rl_fontScale","rl_enabled","rl_modes","rl_night","rl_readerMode","rl_mushafPage","rl_dailyAdhkarAlerts","rl_prePrayerAlerts","rl_adhanSource","rl_fullScreenAdhan","rl_khatmaPlan","rl_lastReading"];
+  const allowed=["rl_state","rl_bookmark","rl_favoriteAyahs","rl_favoriteReciters","rl_customPhrases","rl_adhkarCounts","rl_activeDhikr","rl_fontScale","rl_enabled","rl_modes","rl_night","rl_readerMode","rl_mushafPage","rl_dailyAdhkarAlerts","rl_prePrayerAlerts","rl_adhanSource","rl_fullScreenAdhan","rl_khatmaPlan","rl_lastReading","rl_lastListening","rl_tafsirBookPlace"];
   allowed.forEach(k=>{if(Object.prototype.hasOwnProperty.call(o.data,k)&&typeof o.data[k]==="string"&&o.data[k].length<500000){JSON.parse(o.data[k]);localStorage.setItem(k,o.data[k])}});
   alert("تم استيراد البيانات، سيُعاد فتح الواجهة الآن.");location.reload();
  }catch(e){toast("ملف النسخة الاحتياطية غير صالح")}
@@ -930,6 +1138,8 @@ case"searchMore":renderStudySearch(true);break;
 case"openStudyResult":{const record=StudyIndex?.getGlobal(target.dataset.global);if(record)openStudyVerse(record).catch(()=>toast("تعذر فتح الآية"));break;}
 case"studyResultTafsir":showVerseTafsir(Number(target.dataset.global),"quranSearch");break;
 case"showSelectedTafsir":if(V3.selectedAyah)showVerseTafsir(V3.selectedAyah.number,"quran");else toast("اختر آية من المصحف");break;
+case"openTafsirBookAtAyah":if(V3.selectedAyah){const a=V3.selectedAyah;
+ view("tafsirBook");window.RihlatTafsirBook?.go(a.surah.number,a.numberInSurah);}else view("tafsirBook");break;
 case"tafsirPrev":showVerseTafsir(Math.max(1,currentTafsirGlobal-1));break;
 case"tafsirNext":showVerseTafsir(Math.min(6236,currentTafsirGlobal+1));break;
 case"tafsirOpenQuran":{const record=StudyIndex?.getGlobal(currentTafsirGlobal);if(record)openStudyVerse(record).catch(()=>toast("تعذر فتح المصحف"));break;}
@@ -967,6 +1177,8 @@ case"openBookmark":{const b=read("bookmark",null);if(!b){toast("لا توجد ع
 case"fontUp":S.readerSize=Math.min(46,S.readerSize+2);persist();document.querySelectorAll(".ayahs").forEach(x=>x.style.fontSize=S.readerSize+"px");break;
 case"fontDown":S.readerSize=Math.max(18,S.readerSize-2);persist();document.querySelectorAll(".ayahs").forEach(x=>x.style.fontSize=S.readerSize+"px");break;
 case"loadMoreReciters":S.visibleReciters+=20;renderReciters();break;
+case"refreshReciters":loadReciters(true);break;
+case"resumeLastRecitation":resumeLastRecitation();break;
 case"toggleAudio":toggleAudio();break;case"stopAudio":stopAudio();break;
 case"tasbihTap":{const k=S.phrase;S.tasbihCounters[k]=(S.tasbihCounters[k]||0)+1;
 if(V3.activeDhikr&&V3.activeDhikr.phrase===k){const dayKey=dateKey()+":"+V3.activeDhikr.category+":"+V3.activeDhikr.id;V3.adhkarCounts[dayKey]=(V3.adhkarCounts[dayKey]||0)+1;store("adhkarCounts",V3.adhkarCounts)}
@@ -981,6 +1193,7 @@ case"fullScreenPermission":if(!callNative("requestFullScreenAdhanPermission"))to
 case"previewAdhanScreen":if(!callNative("previewAdhanScreen"))toast("المعاينة متاحة داخل تطبيق أندرويد");break;
 case"testAdhanInMinute":if(!callNative("scheduleAdhanTestInMinute"))toast("اختبار الأذان متاح داخل تطبيق أندرويد");break;
 case"refreshAlarmPermission":readNativeAlarmPermissions();break;
+case"openBatterySettings":if(!callNative("openBatterySettings"))toast("افتح إعدادات البطارية في الهاتف");break;
 case"testAdhan":if(!callNative("testAdhan"))toast("تجربة الأذان متاحة في تطبيق أندرويد");break;
 case"testTone":if(!callNative("testTone"))toast("نغمة الاختبار متاحة في تطبيق أندرويد");break;
 }}
@@ -998,7 +1211,16 @@ if(t.id==="adhkarCategory")renderAdhkar();
 if(t.id==="adhanSource"){store("adhanSource",t.value);callNative("saveAdhanSource",t.value);sendSchedule()}
 if(t.id==="adhanFullscreen"){store("fullScreenAdhan",t.checked);callNative("setFullScreenAdhanEnabled",t.checked);readNativeAlarmPermissions()}
 });
-$("audioSeek").addEventListener("change",e=>{if(V3.audioDuration>0)callNative("seekRecitation",Math.round(Number(e.target.value)))});
+$("audioSeek").addEventListener("change",e=>{
+ if(V3.audioDuration>0){
+  const ms=Math.round(Number(e.target.value));
+  V3.audioPosition=ms;
+  if(!callNative("seekRecitation",ms)){
+   try{audioPlayer.currentTime=ms/1000}catch(error){}
+  }
+  saveListening(true);
+ }
+});
 $("audioSeek").addEventListener("input",e=>text("audioPosition",prettyMs(e.target.value)));
 $("fontScale").addEventListener("input",e=>{V3.fontScale=Math.max(85,Math.min(145,Number(e.target.value)||100));store("fontScale",V3.fontScale);v3Font()});
 $("reciterSearch").addEventListener("input",()=>{S.visibleReciters=18;renderReciters()});
@@ -1013,6 +1235,8 @@ $("verseSearch").addEventListener("keydown",event=>{if(event.key==="Enter"){even
 window.onAlarmStatus=s=>text("alarmStatus",s);
 window.handleBack=()=>{if(mushafImmersive){setMushafFullscreen(false);return true}
  if(S.mode==="tafsir"){view(tafsirReturnView==="tafsir"?"quran":tafsirReturnView);return true}
+ if(S.mode==="tafsirBook"){view("quran");return true}
+ if(S.mode==="guide"){view("more");return true}
  if(S.mode==="khatma"||S.mode==="quranSearch"){view("quran");return true}
  if(S.mode!=="home"){view("home");return true}return false};
 window.addEventListener("keydown",e=>{if(e.key==="Escape"){
@@ -1039,6 +1263,10 @@ $("adhanFullscreen").checked=read("fullScreenAdhan",true);
 })();
 
 const clock={day:dateKey()};setInterval(()=>{tickCountdown();const today=dateKey();if(today!==clock.day){clock.day=today;renderDate();renderDailyNoor();renderKhatma();renderReadingState();renderPrayers();fetchTimings()}},1000);
+if(StudyIndex&&window.RihlatTafsirBook)
+ window.RihlatTafsirBook.init({index:StudyIndex,onOpenQuran:row=>
+  openStudyVerse(row).catch(()=>toast("تعذر فتح موضع الآية"))});
+initReciters();renderLastListening();refreshNativeAudioBookmark();
 renderDate();renderDailyNoor();setSuras();prepareSearchSurahs();renderReadingState();renderKhatma();renderModes();renderTasbih();renderPrayers();updateBearing();showReaderMode();showQuranAvailability();renderAdhkar();$("fontScale").value=V3.fontScale;v3Font();$("adhanSource").value=read("adhanSource","adhan");callNative("setFullScreenAdhanEnabled",$("adhanFullscreen").checked);readNativeAlarmPermissions();syncNativePrayerCompletion();callNative("setDailyReminderEnabled",$("alertsEnabled").checked&&$("dailyAdhkarAlerts").checked);fetchTimings();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderDailyNoor();renderKhatma();renderReadingState()}});
 if(native())callNative("requestLocationSilently");

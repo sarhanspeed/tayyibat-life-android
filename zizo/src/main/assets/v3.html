@@ -163,6 +163,56 @@ body.night .study-verse,body.night .study-tafsir,body.night .study-search-card p
 body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
 @media(max-width:360px){.study-search-card .btn,.quran-feature-tools .btn{font-size:11px;padding:8px 6px}}
 
+
+/* Book-like independent inline tafsir: each full aya followed by its full
+ * publisher-authored explanation (no dynamic truncation or generated text). */
+.study-book-heading{display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap}
+.study-book-heading h1{font-size:clamp(20px,5vw,27px)}
+.tafsir-book-toolbar{border:1px solid #dbc998}
+.tafsir-book-title{position:relative;text-align:center;margin:17px 0 11px}
+.tafsir-book-title h2{font-family:"Traditional Arabic","Amiri",serif;color:#145640;font-size:clamp(26px,6vw,34px);margin:0}
+.tafsir-book-title span{color:#779080;font-size:12px}
+.tafsir-book-content{display:flex;flex-direction:column;gap:15px}
+.tafsir-book-verse{scroll-margin-top:16px;background:#fffdf5;border:1px solid #d7c8a6;border-radius:23px;padding:15px 13px 14px;box-shadow:0 4px 17px #0b3d2910}
+.tafsir-book-verse-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #e9dbb9;padding-bottom:8px;color:#0b5b45;font-size:13px}
+.tafsir-book-verse-head span{font-size:11px;color:#617b69}
+.tafsir-book-quran{background:linear-gradient(160deg,#fbf5e7,#fff9ed);border:1px solid #e8d5a8;border-radius:15px;padding:15px 13px;margin:14px 0;text-align:justify;font-family:"Traditional Arabic","Amiri",serif;color:#154b3a;font-size:clamp(23px,6.0vw,32px);line-height:2.25;overflow-wrap:anywhere;white-space:pre-wrap}
+.tafsir-book-label{display:inline-block;background:#dcebe2;color:#155740;padding:6px 12px;border-radius:9px;font-weight:bold;font-size:13px;margin-bottom:10px}
+.tafsir-book-meaning{white-space:pre-wrap;font-family:Tahoma,Arial,sans-serif;font-size:clamp(15px,4vw,19px);line-height:2.15;text-align:justify;color:#253a30;overflow-wrap:anywhere}
+.tafsir-book-footnotes{white-space:pre-wrap;color:#586c61;font-size:13px;line-height:2;border-top:1px solid #e5dcc4;margin-top:13px;padding-top:10px}
+.tafsir-book-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
+.tafsir-book-actions .btn{font-size:12px}
+.tafsir-book-attribution{background:#eaf0e8;color:#214f3a;font-size:12px;line-height:2;padding:14px;border-radius:15px;margin:18px 0;border:1px solid #d3dfcf}
+.tafsir-book-attribution a{color:#0a7354;font-weight:700}
+.tafsir-book-scroll{padding:3px 0}
+.app-rights{background:#ebf2ea;border:1px solid #d0dfd3;border-radius:15px;padding:14px;margin:18px 0 0;color:#214936;font-size:12px;line-height:2;text-align:center}
+body.night .tafsir-book-verse{background:#182f26;border-color:#53644f}
+body.night .tafsir-book-quran{background:#263a2c;color:#f5e7c7;border-color:#655d43}
+body.night .tafsir-book-verse-head{color:#f1d7a2;border-color:#695e44}
+body.night .tafsir-book-meaning{color:#e1efe4}
+body.night .tafsir-book-title h2{color:#d9c88d}
+body.night .tafsir-book-label{background:#365c46;color:#e0ebd8}
+body.night .app-rights,body.night .tafsir-book-attribution{background:#223d2e;color:#e5eedd;border-color:#4d634d}
+@media(max-width:380px){.tafsir-book-verse{padding:10px}.tafsir-book-quran{padding:11px}.tafsir-book-meaning{font-size:15px}}
+
+
+.guide-brand{font-family:"Traditional Arabic",serif;font-size:29px;color:#0d5b43;font-weight:800}
+.guide-credit{color:#255b47;font-size:15px}
+.guide-section{padding:0 14px 14px}
+.guide-section summary{cursor:pointer;color:var(--text);font-size:15px;font-weight:800;padding:15px 1px;line-height:1.8}
+.guide-section p{line-height:2;font-size:13px;color:var(--text);margin:6px 0 12px}
+.guide-rights p{line-height:2;font-size:12px;color:var(--text)}
+.guide-rights a{color:#087354;font-weight:700}
+body.night .guide-brand{color:#f0d59d}
+body.night .guide-credit{color:#c9e5d4}
+
+
+.audio-extra-actions{justify-content:center}
+.audio-extra-actions .btn{flex:1 1 135px;min-height:40px}
+#lastRecitationInfo{margin-top:10px;color:var(--muted);line-height:1.7}
+
+.study-health{font-size:12px;line-height:2;color:var(--text);border:1px solid var(--border);background:var(--card);border-radius:12px;padding:10px;margin:9px 0}
+.study-health.warn{border-color:#c89a59}
 </style></head>
 <body><div class="app"><header><div class="brand"><div><div class="name">رحلة <span>المسلم</span></div><small>ZIZO • رفيقك إلى الطمأنينة</small></div><div class="badge-logo">☪</div></div><div class="header-info"><span id="dateText">السلام عليكم ورحمة الله</span><button class="head-chip" data-action="locate">📍 <span id="cityText">المنصورة</span></button></div></header>
 <main>
@@ -194,7 +244,7 @@ body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
  <div class="note" id="readerAvailability">📖 المصحف المحفوظ على الهاتف جاهز للقراءة دون إنترنت.</div>
  <div class="quran-feature-tools">
   <button class="btn" data-action="continueReading">🔖 آخر قراءة</button>
-  <button class="btn alt" data-go="khatma">📘 خطة ختمتي</button>
+  <button class="btn alt" data-go="khatma">📘 خطة ختمتي</button><button class="btn alt" data-go="tafsirBook">📚 كتاب التفسير</button>
   <button class="btn alt" data-go="quranSearch">🔍 بحث وتفسير</button>
  </div>
  <p class="tiny" id="quranLastReadHint" aria-live="polite">آخر موضع قراءة محفوظ تلقائيًا.</p>
@@ -234,7 +284,7 @@ body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
  <details class="card reader-extra" id="readerExtras">
   <summary>🎧 الاستماع للآية ومساعد الحفظ</summary>
   <div class="divider"></div>
-  <div class="row wrap"><b id="selectedAyahTitle">الآية المحددة: لا توجد</b><button class="btn quiet" data-action="favoriteAyah">☆ مفضلة</button><button class="btn" data-action="showSelectedTafsir">📚 تفسير الآية</button></div>
+  <div class="row wrap"><b id="selectedAyahTitle">الآية المحددة: لا توجد</b><button class="btn quiet" data-action="favoriteAyah">☆ مفضلة</button><button class="btn" data-action="showSelectedTafsir">📚 تفسير الآية</button><button class="btn alt" data-action="openTafsirBookAtAyah">📖 كتاب التفسير</button></div>
   <p class="status" id="selectedAyahText">اضغط على آية في المصحف لتحديدها.</p>
   <div class="verse-actions">
    <button class="btn" data-action="playSelectedAyah">▶ الآية</button>
@@ -248,10 +298,49 @@ body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
   <p class="tasmi-output" id="tasmiResult" role="status">اختر آية، واضغط ابدأ التسميع. عند انتهاء القراءة تظهر الكلمات المطابقة والناقصة.</p>
  </details>
 </section>
+
+<section class="view" id="tafsirBook" data-view="tafsirBook">
+ <div class="study-book-heading">
+  <div><h1>📖 كتاب التفسير الميسّر</h1><p class="lead">المصحف كاملًا، وتحت كل آية تفسيرها مباشرةً — قراءة مستمرة دون بحث.</p></div>
+  <button class="btn alt" data-go="quran">📗 المصحف العادي</button>
+ </div>
+ <div class="card tafsir-book-toolbar">
+  <label for="bookSurah" class="label">السورة</label>
+  <select id="bookSurah" class="full" aria-label="اختر سورة من كتاب التفسير"></select>
+  <div class="row wrap" style="margin-top:10px">
+   <div style="flex:1;min-width:70px"><label for="bookAyah" class="label">رقم الآية</label><input id="bookAyah" class="full" type="number" inputmode="numeric" min="1" max="7" value="1"></div>
+   <button class="btn" id="bookOpen">انتقل للآية</button>
+   <button class="btn alt" id="bookResume">🔖 أكمل التفسير</button>
+  </div>
+  <div class="row wrap" style="margin-top:11px">
+   <button class="btn quiet" id="bookPrevSurah">❮ السورة السابقة</button>
+   <button class="btn quiet" id="bookNextSurah">السورة التالية ❯</button>
+  </div>
+  <p class="tiny" id="bookBookmark" aria-live="polite">آخر موضع قراءة في التفسير محفوظ تلقائيًا.</p>
+ </div>
+ <div class="tafsir-book-title">
+  <h2 id="tafsirBookTitle">سورة الفاتحة</h2>
+  <span id="bookRange">من الآية 1</span>
+ </div>
+ <p class="note" id="tafsirBookStatus" role="status">جارٍ تجهيز الكتاب.</p>
+ <div class="tafsir-book-scroll" aria-label="الآيات وكل تفسيرها بالترتيب">
+  <button id="bookPrevMore" class="btn quiet wide" hidden>↑ عرض الآيات السابقة</button>
+  <div id="tafsirBookContent" class="tafsir-book-content"></div>
+  <div id="bookMoreSentinel" aria-hidden="true" style="height:1px"></div>
+  <button id="bookNextMore" class="btn alt wide" hidden>↓ أكمل الآيات التالية</button>
+ </div>
+ <div class="tafsir-book-attribution">
+  <b>مصدر التفسير:</b> <span id="tafsirBookSource">التفسير الميسّر • مجمع الملك فهد • QuranEnc.com • 1.0.1</span>
+  <div><a href="https://quranenc.com/ar/browse/arabic_moyassar/" target="_blank" rel="noopener noreferrer">المصدر الأصلي ونص التفسير</a></div>
+  <small>الآيات والتفسير محفوظان داخل التطبيق. يتم إظهار التفسير كاملًا كما ورد دون تعديل.</small>
+ </div>
+</section>
 <section class="view" id="reciters" data-view="reciters"><h1>🎧 مكتبة التلاوات</h1><p class="lead">اختر الشيخ والسورة واستمتع بتلاوة صوتية كاملة.</p>
-<div class="audio-main"><span class="headphones">🎙️</span><b id="selectedReciter">اختر القارئ</b><p id="selectedSurah" style="font-size:12px">سورة الفاتحة</p><button class="play" data-action="toggleAudio" id="playToggle">▶</button><small id="audioStatus">التلاوة تحتاج إنترنت، وستعمل عبر مشغل أندرويد الأصلي.</small><div style="height:12px"></div><button class="btn gold" data-action="stopAudio">■ إيقاف التلاوة</button><div class="seek-row"><span id="audioPosition" class="seek-time">00:00</span><input id="audioSeek" aria-label="التقديم والتأخير" type="range" min="0" max="1000" value="0" step="1"><span id="audioDuration" class="seek-time">00:00</span></div>
+<div class="audio-main"><span class="headphones">🎙️</span><b id="selectedReciter">اختر القارئ</b><p id="selectedSurah" style="font-size:12px">سورة الفاتحة</p><button class="play" data-action="toggleAudio" id="playToggle">▶</button><small id="audioStatus">التلاوة تحتاج إنترنت، وستعمل عبر مشغل أندرويد الأصلي.</small><div style="height:12px"></div><div class="row wrap audio-extra-actions"><button class="btn gold" data-action="stopAudio">■ إيقاف التلاوة</button><button class="btn alt" data-action="resumeLastRecitation" id="resumeLastRecitation">🔖 أكمل آخر تلاوة</button></div>
+<p class="tiny" id="lastRecitationInfo" role="status">لا يوجد تسجيل استماع محفوظ بعد.</p><div class="seek-row"><span id="audioPosition" class="seek-time">00:00</span><input id="audioSeek" aria-label="التقديم والتأخير" type="range" min="0" max="1000" value="0" step="1"><span id="audioDuration" class="seek-time">00:00</span></div>
 <audio id="browserAudio" controls preload="none" style="display:none"></audio></div>
-<div style="height:14px"></div><div class="card"><label class="label">السورة التي تريد سماعها</label><select class="full" id="audioSurah"></select><div class="divider"></div><div class="row"><span class="section-label">اختيار القارئ</span><span class="tiny" id="reciterCount">جارٍ تحميل القراء...</span></div><input type="search" id="reciterSearch" class="full" placeholder="ابحث عن الشيخ بالاسم..."><label class="row" style="margin-top:9px"><span class="tiny">عرض القراء المفضلين فقط</span><input type="checkbox" id="favoritesOnly"></label><div style="height:9px"></div><div class="audio-list" id="reciterList"></div><button class="btn alt wide" data-action="loadMoreReciters" style="margin-top:10px">إظهار المزيد من القرّاء</button></div></section>
+<div style="height:14px"></div><div class="card"><label class="label">السورة التي تريد سماعها</label><select class="full" id="audioSurah"></select><div class="divider"></div><div class="row"><span class="section-label">اختيار القارئ</span><span class="tiny" id="reciterCount">جارٍ تحميل القراء...</span></div><input type="search" id="reciterSearch" class="full" placeholder="ابحث عن الشيخ بالاسم...">
+<div class="row wrap"><span class="tiny">تُحمَّل أسماء القراء تلقائيًا من القائمة المحفوظة، ويجري تحديثها من MP3Quran عند الاتصال.</span><button class="btn quiet" data-action="refreshReciters">↻ تحديث القراء</button></div><label class="row" style="margin-top:9px"><span class="tiny">عرض القراء المفضلين فقط</span><input type="checkbox" id="favoritesOnly"></label><div style="height:9px"></div><div class="audio-list" id="reciterList"></div><button class="btn alt wide" data-action="loadMoreReciters" style="margin-top:10px">إظهار المزيد من القرّاء</button></div></section>
 <section class="view" id="qibla" data-view="qibla"><h1>🧭 اتجاه القبلة</h1><p class="lead">بوصلة حية محسوبة من مكانك، مع تصحيح الانحراف المغناطيسي.</p><div class="card"><div class="qibla-degree" id="bearingText">--°</div><div class="comp-meta"><div><b id="distanceToKaaba">—</b><div class="tiny">كم خط مستقيم إلى مكة</div></div><div><b id="sensorAccuracy">جارٍ التحسس</b><div class="tiny">معايرة الحساس</div></div></div><p class="qibla-state" id="compassStatus">جاري الحصول على اتجاه الجهاز...</p><div class="compass" aria-label="بوصلة القبلة"><span class="cardinal n">N</span><span class="cardinal s">S</span><span class="cardinal e">E</span><span class="cardinal w">W</span><div class="needle" id="needle"></div></div><div class="row wrap"><button class="btn" data-action="locate">📍 تحديث الموقع</button><button class="btn alt" data-action="maps">🗺️ خرائط جوجل</button><button class="btn quiet" data-action="sensorRefresh">↻ فحص البوصلة</button></div><p class="note" id="compassHardware" style="margin:14px 0">جارٍ فحص حساسات اتجاه الهاتف...</p><p class="note" style="margin:13px 0 0">حرّك الهاتف في شكل رقم 8 لمعايرة البوصلة، وأبعده عن مغناطيس الجراب والأجهزة المعدنية.</p></div></section>
 <section class="view" id="tasbih" data-view="tasbih"><h1>📿 السبحة الإلكترونية</h1><p class="lead">اختار الذكر، ولكل ذكر عداده المستقل المحفوظ.</p><div class="card"><label class="label">الذكر</label><select class="full" id="tasbihPhrase"><option>سبحان الله</option><option>الحمد لله</option><option>الله أكبر</option><option>لا إله إلا الله</option><option>أستغفر الله</option><option>سبحان الله وبحمده</option><option>اللهم صلِّ وسلم على نبينا محمد</option></select><div class="row wrap" style="margin-top:10px"><input id="customPhrase" placeholder="أضف ذكرًا خاصًا بك" style="flex:1"><button class="btn alt" data-action="addPhrase">+ إضافة</button></div><div class="tasbih"><div class="phrase" id="phraseText">سبحان الله</div><div class="count" id="tasbihCount">0</div><div class="tiny" id="tasbihGoal">الهدف: 33</div><button class="tap" data-action="tasbihTap">سبِّح</button><div class="row"><button class="btn alt" data-action="changeGoal">الهدف 33 / 99</button><button class="btn quiet" data-action="resetTasbih">تصفير هذا الذكر</button></div></div></div></section>
 <section class="view" id="prayers" data-view="prayers"><h1>🔔 الأذان والصلوات</h1><p class="lead">حدّد نوع التنبيه لكل صلاة، وعلِّم الفروض التي أديتها بالفعل.</p>
@@ -261,7 +350,8 @@ body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
  <div class="divider"></div>
  <div class="row"><span><b>🌙 ظهور شاشة الأذان على شاشة القفل</b><small class="tiny" style="display:block">واجهة الصلاة ووقتها ومكانها وزر «تم أداء الصلاة»</small></span><input type="checkbox" id="adhanFullscreen" checked></div>
  <p class="tiny" id="alarmPermissionSummary" role="status">افحص صلاحيات الإشعارات والمنبّه وشاشة الأذان.</p>
- <div class="row wrap"><button class="btn alt" data-action="fullScreenPermission">📲 السماح بواجهة الأذان</button><button class="btn quiet" data-action="previewAdhanScreen">👁️ معاينة الواجهة</button><button class="btn quiet" data-action="refreshAlarmPermission">✓ فحص الصلاحيات</button><button class="btn" data-action="testAdhanInMinute">🧪 اختبار أذان بعد دقيقة</button></div>
+ <div id="alarmHealthDetails" class="study-health" role="status">سيظهر هنا إذا كانت أي قناة أو إعداد توفير طاقة يمنع التنبيهات أو يؤخرها.</div>
+ <div class="row wrap"><button class="btn alt" data-action="fullScreenPermission">📲 السماح بواجهة الأذان</button><button class="btn quiet" data-action="previewAdhanScreen">👁️ معاينة الواجهة</button><button class="btn quiet" data-action="refreshAlarmPermission">✓ فحص الصلاحيات</button><button class="btn" data-action="testAdhanInMinute">🧪 اختبار أذان بعد دقيقة</button><button class="btn quiet" data-action="openBatterySettings">🔋 إعدادات البطارية</button></div>
  <div class="divider"></div><div id="prayerModes"></div><div class="divider"></div><label class="label">صوت الأذان</label><select class="full" id="adhanSource"><option value="adhan">الأذان الكامل المضمّن</option><option value="custom">صوت من جهازك</option></select><div style="height:10px"></div><button class="btn alt" data-action="chooseAdhan">🎵 اختيار ملف أذان من الجهاز</button>
 <p class="tiny" id="customAdhanStatus">يمكن اختيار ملف صوت يدعمه هاتفك وسيتم استخدامه للأذان.</p><div class="divider"></div><div class="row wrap"><button class="btn" data-action="permissions">🔔 منح أذونات التنبيه</button><button class="btn alt" data-action="exactAlarms">⏰ ضبط التنبيه الدقيق</button><button class="btn quiet" data-action="testAdhan">▶ تجربة الأذان</button></div><p class="tiny" id="alarmStatus">ستتم جدولة الأذان من مواقيت مدينتك.</p></div>
 <div class="card"><div class="row"><b>صلوات اليوم</b><span class="tiny" id="prayedTotal">0 من 5</span></div><div class="divider"></div><div id="prayerChecks"></div></div>
@@ -283,7 +373,7 @@ body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
 <div class="card"><div class="section-label">💾 النسخ الاحتياطي</div><p class="tiny">حفظ السبحة والصلوات والمفضلة والإعدادات في ملف JSON أو استرجاعها. لا يتم رفعها لخادم.</p><button class="btn" data-action="exportData">مشاركة نسخة احتياطية</button> <button class="btn alt" data-action="importData">استيراد نسخة</button></div>
 <div class="card"><div class="section-label">عن رحلة المسلم</div><p class="tiny">بواسطة ZIZO • الإصدار 3.4. المصحف والأذكار يعملان دون إنترنت، والتلاوات ومواقيت الصلاة تحتاجان الإنترنت. الأذكار من open-azkar (CC0). الأذان المضمّن بتسجيل مرخّص CC0 من Wikimedia Commons، وتُحفظ بيانات السبحة والصلاة على الجهاز.</p></div></section>
 <section class="view" id="adhkar" data-view="adhkar"><h1>🤲 الأذكار</h1><p class="lead">مكتبة أذكار الصباح والمساء وبعد الصلاة كاملة وفق المصدر المضمّن، مع عداد وتقدم محفوظ.</p><div class="card"><label class="label">المجموعة</label><select class="full" id="adhkarCategory"><option value="morning">أذكار الصباح</option><option value="evening">أذكار المساء</option><option value="after">أذكار بعد الصلاة</option></select><div style="height:10px"></div><p class="tiny" id="adhkarOverview">يتم تجهيز مكتبة حصن المسلم...</p><div id="adhkarList"></div></div></section>
-<section class="view" id="more" data-view="more"><h1>✨ المزيد</h1><div class="quick"><button class="tile" data-go="settings"><i>⚙️</i><b>الإعدادات</b><small>الخط والمظهر والموقع</small></button><button class="tile" data-go="adhkar"><i>🤲</i><b>الأذكار</b><small>صباحًا ومساءً</small></button><button class="tile" data-go="prayers"><i>🕌</i><b>مواقيت الصلاة</b><small>الأذان وتسجيل الفروض</small></button><button class="tile" data-go="quran"><i>📖</i><b>المفضلة</b><small>القرآن والعلامات</small></button><button class="tile" data-go="khatma"><i>📘</i><b>ختمتي</b><small>ورد اليوم</small></button><button class="tile" data-go="quranSearch"><i>🔍</i><b>بحث وتفسير</b><small>6236 آية</small></button></div></section>
+<section class="view" id="more" data-view="more"><h1>✨ المزيد</h1><div class="quick"><button class="tile" data-go="settings"><i>⚙️</i><b>الإعدادات</b><small>الخط والمظهر والموقع</small></button><button class="tile" data-go="adhkar"><i>🤲</i><b>الأذكار</b><small>صباحًا ومساءً</small></button><button class="tile" data-go="prayers"><i>🕌</i><b>مواقيت الصلاة</b><small>الأذان وتسجيل الفروض</small></button><button class="tile" data-go="quran"><i>📖</i><b>المفضلة</b><small>القرآن والعلامات</small></button><button class="tile" data-go="khatma"><i>📘</i><b>ختمتي</b><small>ورد اليوم</small></button><button class="tile" data-go="quranSearch"><i>🔍</i><b>بحث وتفسير</b><small>6236 آية</small></button><button class="tile" data-go="tafsirBook"><i>📚</i><b>كتاب التفسير</b><small>كل آية وتفسيرها</small></button><button class="tile" data-go="guide"><i>❔</i><b>دليل الاستخدام</b><small>شرح جميع المميزات</small></button></div><div class="app-rights"><strong>رحلة المسلم</strong> — برمجة وتطوير: <strong>يزيد محمد</strong><div>© 2026 حقوق واجهة التطبيق وبرمجياته الأصلية محفوظة لصاحب المشروع. القرآن والتفسير والتلاوات حقوق مصادرها وناشريها.</div><button class="btn quiet" data-go="guide">📜 طريقة الاستخدام وحقوق المصادر</button></div></section>
 
 <section class="view" id="khatma" data-view="khatma">
  <div class="row wrap"><div><h1>📖 ختمتي الذكية</h1><p class="lead">خطة يومية واقعية من الصفحة الأولى أو من مكانك الحالي.</p></div><button class="btn quiet" data-go="quran">↩ المصحف</button></div>
@@ -353,7 +443,73 @@ body.night .study-progress-number,body.night .study-daily-target{color:#c6e6d1}
   <button class="btn alt" data-action="tafsirNext">الآية التالية ❯</button>
  </div></div>
 </section>
+
+<section class="view" id="guide" data-view="guide">
+ <div class="row wrap"><div><h1>❔ دليل رحلة المسلم</h1><p class="lead">طريقة استخدام التطبيق خطوة بخطوة، لكل الوظائف والأذونات.</p></div><button class="btn quiet" data-go="more">↩ المزيد</button></div>
+ <div class="card">
+  <div class="guide-brand">☪ رحلة المسلم</div>
+  <p class="guide-credit">البرمجة والتطوير: <strong>يزيد محمد</strong></p>
+  <p class="tiny">الإصدار 3.7.0 • يعمل على أجهزة أندرويد. القرآن والأذكار المحفوظة لا تحتاج إلى إنترنت؛ التلاوات الصوتية والمواقيت الجديدة قد تحتاج إليه.</p>
+ </div>
+ <details class="card guide-section" open><summary>🏠 1. الصفحة الرئيسية ونور اليوم</summary>
+  <p>تعرض مواقيت الصلاة والصلاة القادمة وعدّادها التنازلي، ونور اليوم الذي يتغيّر بتاريخ اليوم. اضغط «اقرأ الآية في المصحف» لفتح الآية نفسها في المصحف، أو «متابعة القراءة» للرجوع إلى آخر موضع محفوظ.</p>
+  <p>لو كنت تستخدم الهاتف بدون إنترنت قد تظهر آخر مواقيت محفوظة؛ حدّث الموقع والمواقيت حين يعود الاتصال.</p>
+ </details>
+ <details class="card guide-section"><summary>📖 2. المصحف العادي وتقليب الصفحات</summary>
+  <p>من تبويب «المصحف» اختر السورة، أو الصفحة، أو الجزء. اسحب الصفحات يمينًا ويسارًا مثل معرض الصور؛ واستخدم الشريط الجانبي والسهمين للتمرير لأعلى وأسفل داخل الصفحة. «وضع المصحف» يخفي عناصر التطبيق ليعرض صفحة القراءة بأكبر حجم ممكن؛ زر «خروج» يعيد الواجهة.</p>
+  <p>اضغط آية لتحديدها، ثم استخدم التلاوة، التكرار، المفضلة، أو زر «تفسير الآية». حجم الخط وطريقة العرض من إعدادات القراءة.</p>
+ </details>
+ <details class="card guide-section"><summary>📚 3. كتاب التفسير المستقل — الأهم</summary>
+  <p>اضغط تبويب «التفسير» الموجود **مباشرة بجوار المصحف**. سترى آيات السورة بالترتيب، وتحت كل آية شرحها من التفسير الميسّر كاملًا. مرّر لأسفل للآيات التالية؛ التطبيق يُحمّل النص تدريجيًا حتى يعمل بسلاسة حتى مع السور الطويلة.</p>
+  <p>غيّر السورة من القائمة، أو اكتب رقم الآية واضغط «انتقل للآية». زر «احفظ موضعي» أو «أكمل التفسير» يرجعك لآخر آية في كتاب التفسير. زر «افتح في المصحف» ينتقل لنفس الآية في القارئ العادي؛ الكتاب لا يغيّر علامات المصحف أو الختمة.</p>
+  <p>التفسير الميسّر محفوظ داخل التطبيق من المصدر الأصلي، لكل الآيات الـ6236. لا يتولّد تفسير بالذكاء الاصطناعي.</p>
+ </details>
+ <details class="card guide-section"><summary>🔎 4. البحث في القرآن والتفسير</summary>
+  <p>من «بحث وتفسير» اكتب كلمة أو عبارة دون تشكيل، أو رقم السورة والآية مثل 2:255. اختَر «نص القرآن» أو «نص التفسير الميسّر»، وفلتر حسب السورة إن أردت. «العبارة المتطابقة» هي الاختيار الأدق؛ و«كل الكلمات» للتوسّع في النتائج. اضغط النتيجة لفتح المصحف أو شرح آيتها.</p>
+ </details>
+ <details class="card guide-section"><summary>📗 5. ختمتي الذكية وتسجيل الورد</summary>
+  <p>من «ختمتي» اختر عدد الأيام وصفحة البداية. ستظهر صفحات الورد اليومي والصفحات المتبقية ونسبة الإنجاز. اضغط «ابدأ الورد» للرجوع للقراءة، و«أنهيت ورد اليوم» بعد إتمام القراءة فعلًا.</p>
+  <p>يمكن تسجيل الإنجاز حتى صفحة معينة والتراجع عن آخر تسجيل. انتقالك لصفحة أو تلاوة بصوت الشيخ لا يضع علامة «مكتملة» تلقائيًا؛ التقدّم يُحسب من الصفحات التي أكّدت قراءتها بنفسك.</p>
+ </details>
+ <details class="card guide-section"><summary>🔖 6. استكمال آخر قراءة</summary>
+  <p>يحفظ التطبيق آخر سورة وآية وصفحة وموقع داخل الصفحة أثناء القراءة. اضغط «متابعة من آخر آية» من الرئيسية أو «آخر قراءة» في المصحف. موضع كتاب التفسير محفوظ مستقلًا عن المصحف وعن الختمة.</p>
+ </details>
+ <details class="card guide-section"><summary>🎧 7. تلاوات الشيوخ وتشغيل الصوت</summary>
+  <p>اختر تبويب «التلاوات»، ثم السورة والقارئ، واضغط تشغيل. «إيقاف مؤقت» يحفظ الثانية الحالية، وزر تشغيل يكمل من مكان الوقوف، ويمكن التقديم والتأخير من شريط الوقت. زر «أكمل آخر تلاوة» يفتح السورة والشيخ مع موضع الاستماع المحفوظ.</p>
+  <p>التلاوات عبر خوادم MP3Quran وتحتاج اتصالًا بالإنترنت؛ وقد تتعذّر إذا توقف ملف القارئ أو انقطع الاتصال. جرّب قارئًا آخر أو اتصل بإنترنت مستقر. تظهر أزرار التلاوة في الإشعار أثناء التشغيل في الخلفية.</p>
+ </details>
+ <details class="card guide-section"><summary>🔔 8. الصلاة والأذان والتنبيهات</summary>
+  <p>اختر المدينة أو حدّد موقعك، وحدد طريقة حساب الصلاة. من «الأذان» فعّل الإشعارات واختر لكل فرض أذانًا كاملًا أو رنّة أو اهتزازًا أو إيقافًا. يمكنك تفعيل تنبيه قبل الصلاة بساعة وتذكير يومي من الأذكار.</p>
+  <p>عند حلول موعد الفرض يستخدم أندرويد المنبّه المجدول حتى لو واجهة التطبيق مغلقة. شاشة الأذان تظهر بالاسم والوقت والتاريخ ومكان الصلاة وزر «تم أداء الصلاة»، إذا سمح النظام بإشعارات الشاشة الكاملة؛ وإلا يظهر إشعار يمكن الضغط عليه. جرّب «اختبار أذان بعد دقيقة» واقفل الشاشة.</p>
+  <p><strong>تنبيه مهم:</strong> أذونات الإشعارات والمنبّهات الدقيقة وملء الشاشة ليست مضمونة تلقائيًا على كل جهاز. عند رفضها أو إيقاف التطبيق إجباريًا (Force Stop) قد يتأخر التنبيه أو لا يصل. فحص صلاحيات التنبيه من التطبيق ضروري.</p>
+ </details>
+ <details class="card guide-section"><summary>🧭 9. القبلة ومعايرة البوصلة</summary>
+  <p>فعّل الموقع عند الحاجة، ثم افتح القبلة. وجّه الهاتف بعيدًا عن المغناطيس والمعادن وحرّكه على شكل رقم 8 لمعايرة الحساس. درجة الدقة تعتمد على وجود حساسات اتجاه الهاتف وجودتها، ويمكنك فتح خرائط Google للمراجعة.</p>
+ </details>
+ <details class="card guide-section"><summary>🤲 10. الأذكار والسبحة</summary>
+  <p>الأذكار موزعة إلى الصباح والمساء وبعد الصلاة. اضغط الذكر لفتحه في السبحة إن كان مرتبطًا بعدد تكرار؛ يمكنك أيضًا إضافة تسبيح خاص وتحديد الهدف، وسيحفظ التطبيق العدادات محليًا.</p>
+ </details>
+ <details class="card guide-section"><summary>🎤 11. مساعد التسميع والحفظ</summary>
+  <p>اختر آية من المصحف ثم «ابدأ التسميع» واسمح بالميكروفون وقت الاستخدام فقط. بعد الانتهاء، يقارن التطبيق الكلمات التي تعرّف عليها الهاتف بالآية المحددة ويعرض الكلمات المطابقة أو الناقصة بشكل تقريبي.</p>
+  <p>لا تعتمد على التقييم كحكم نهائي على المخارج أو أحكام التجويد. التعرّف الصوتي قد يحتاج خدمة شبكة حسب الهاتف؛ لا يوجد تسجيل خفي في الخلفية.</p>
+ </details>
+ <details class="card guide-section"><summary>⚙️ 12. الإعدادات والأذونات والنسخ الاحتياطي</summary>
+  <p>من «الإعدادات» اختر المظهر الليلي، حجم الخط، إعدادات القراءة، المدينة وطريقة الحساب. افتح صلاحيات أندرويد فقط للميزة المطلوبة، واستخدم «فحص الصلاحيات» في صفحة الأذان.</p>
+  <p>من الإعدادات يمكنك حفظ نسخة احتياطية محلية واستيرادها، وتشمل سجلات ختمتك وآخر قراءة وعلاماتك. احتفظ بنسخة احتياطية قبل تغيير الجهاز أو حذف التطبيق.</p>
+ </details>
+ <div class="card guide-rights">
+  <h2>© حقوق النشر ونِسَب المصادر</h2>
+  <p><strong>رحلة المسلم — تطوير وبرمجة: يزيد محمد.</strong></p>
+  <p>© 2026 حقوق واجهة التطبيق والمكوّنات البرمجية الأصلية محفوظة لصاحب المشروع. لا يشمل ذلك ادعاء ملكية النص القرآني أو تفسيرات العلماء أو تسجيلات الشيوخ أو المحتوى ذي المصادر المستقلة.</p>
+  <p><b>النص القرآني:</b> بيانات مصحف عثماني من AlQuran.cloud / Islamic Network؛ دون إعادة تحرير نصوص الآيات.</p>
+  <p><b>التفسير:</b> «التفسير الميسّر»، مجمع الملك فهد لطباعة المصحف الشريف، عبر <a href="https://quranenc.com/ar/home/api" target="_blank" rel="noopener noreferrer">QuranEnc.com</a>، الإصدار 1.0.1. النص والحواشي من المصدر دون تعديل، وأي خطأ علمي يُراجع مع الناشر.</p>
+  <p><b>التلاوات:</b> أسماء القراء وروابط الملفات الصوتية من <a href="https://mp3quran.net" target="_blank" rel="noopener noreferrer">MP3Quran.net</a>؛ حقوق التلاوات لأصحابها وناشريها. تشغيل مباشر لا يعني تملك التسجيل.</p>
+  <p><b>مواقيت الصلاة:</b> خدمة <a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener noreferrer">AlAdhan API</a> وبيانات الموقع وفق إذن المستخدم.</p>
+  <p><b>الخصوصية:</b> سجلات القراءة والختمة والأذكار تُخزن محليًا. قد تتصل خدمات المواقيت والتلاوات بالإنترنت. لا يطلب التطبيق الوصول الدائم للموقع؛ الميكروفون يُستخدم عندما تبدأ التسميع.</p>
+  <p>إذا ظهرت ملاحظة على القرآن أو تفسيره، تحقّق من المصدر الأصلي ولا تتعامل مع التطبيق كمرجع فتوى.</p>
+ </div>
+</section>
 </main>
-<nav class="nav-scroll"><button data-go="home" class="active"><i>⌂</i>الرئيسية</button><button data-go="quran"><i>📖</i>المصحف</button><button data-go="reciters"><i>🎧</i>التلاوات</button><button data-go="prayers"><i>🔔</i>الأذان</button><button data-go="adhkar"><i>🤲</i>الأذكار</button><button data-go="qibla"><i>🧭</i>القبلة</button><button data-go="tasbih"><i>📿</i>السبحة</button><button data-go="more"><i>☷</i>المزيد</button></nav></div>
+<nav class="nav-scroll"><button data-go="home" class="active"><i>⌂</i>الرئيسية</button><button data-go="quran"><i>📖</i>المصحف</button><button data-go="tafsirBook"><i>📚</i>التفسير</button><button data-go="reciters"><i>🎧</i>التلاوات</button><button data-go="prayers"><i>🔔</i>الأذان</button><button data-go="adhkar"><i>🤲</i>الأذكار</button><button data-go="qibla"><i>🧭</i>القبلة</button><button data-go="tasbih"><i>📿</i>السبحة</button><button data-go="more"><i>☷</i>المزيد</button></nav></div>
 <div id="toast" class="toast" role="status"></div>
-<script src="quran-data.js"></script><script src="quran-reader.js"></script><script src="tafsir-data.js"></script><script src="quran-study.js"></script><script src="adhkar-data.js"></script><script src="tasmi-score.js"></script><script src="v3.js"></script></body></html>
+<script src="quran-data.js"></script><script src="quran-reader.js"></script><script src="tafsir-data.js"></script><script src="quran-study.js"></script><script src="adhkar-data.js"></script><script src="tasmi-score.js"></script><script src="tafsir-book.js"></script><script src="reciters-data.js"></script><script src="v3.js"></script></body></html>
