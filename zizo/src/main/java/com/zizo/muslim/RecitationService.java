@@ -7,6 +7,8 @@ import android.app.NotificationChannel;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.Context;
+import android.content.SharedPreferences;
+import org.json.JSONObject;
 import android.media.MediaPlayer;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
@@ -33,12 +35,16 @@ public class RecitationService extends Service {
     private String activeUrl=null;
     private boolean prepared=false,loop=false,foreground=false;
     private int generation=0;
+    private long lastAudioSavedAt=0L;
+    private static final String SAVED_AUDIO="rihlat_recitation_position_v37";
 
     private final Runnable updater=new Runnable(){
         @Override public void run(){
             if(player!=null&&prepared) {
-                try { RihlatMainActivity.notifyAudioProgress(player.getCurrentPosition(),Math.max(0,player.getDuration())); }
-                catch(Exception ignored){}
+                try {
+                    RihlatMainActivity.notifyAudioProgress(player.getCurrentPosition(),Math.max(0,player.getDuration()));
+                    if(System.currentTimeMillis()-lastAudioSavedAt>=4500L)savePlaybackPosition();
+                }catch(Exception ignored){}
             }
             if(player!=null)handler.postDelayed(this,650);
         }
@@ -174,12 +180,39 @@ public class RecitationService extends Service {
     private void updateNotification(String message){
         ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION_ID,notification(message));
     }
+
+    /** Playback position survives closing the WebView while this service stays alive. */
+    private void savePlaybackPosition(){
+        if(!prepared||player==null||activeUrl==null)return;
+        try{
+            int position=player.getCurrentPosition(),duration=Math.max(0,player.getDuration());
+            getSharedPreferences(SAVED_AUDIO,MODE_PRIVATE).edit()
+                .putString("url",activeUrl).putString("title",title)
+                .putInt("position",position).putInt("duration",duration)
+                .putLong("savedAt",System.currentTimeMillis()).apply();
+            lastAudioSavedAt=System.currentTimeMillis();
+        }catch(Exception ignored){}
+    }
+    public static String lastPlaybackJson(Context ctx){
+        JSONObject j=new JSONObject();
+        SharedPreferences p=ctx.getSharedPreferences(SAVED_AUDIO,Context.MODE_PRIVATE);
+        try{
+            j.put("url",p.getString("url",""));
+            j.put("position",p.getInt("position",0));
+            j.put("duration",p.getInt("duration",0));
+            j.put("title",p.getString("title",""));
+            j.put("savedAt",p.getLong("savedAt",0L));
+        }catch(Exception ignored){}
+        return j.toString();
+    }
+
     private void releasePlayer(){
         handler.removeCallbacks(updater);prepared=false;
         if(player!=null){try{player.reset();player.release();}catch(Exception ignored){}player=null;}
         activeUrl=null;
     }
     @Override public void onDestroy(){
+        savePlaybackPosition();
         releasePlayer();abandonFocus();foreground=false;super.onDestroy();
     }
     @Override public IBinder onBind(Intent intent){return null;}
