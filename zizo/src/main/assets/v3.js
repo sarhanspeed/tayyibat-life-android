@@ -322,11 +322,27 @@ window.onNativeAlarmPermissionState=function(info){
   const p=typeof info==="string"?JSON.parse(info):info;
   if(!p)return;
   const parts=[
-   "الإشعارات "+(p.notifications?"✓":"✗"),
-   "الأذان في موعده "+(p.exact?"✓":"يحتاج سماح"),
-   "ملء الشاشة "+(p.fullScreenPermission?"✓":"يحتاج سماح")
+   "الإشعارات "+(p.notifications?"✓":"غير مسموحة"),
+   "المنبّهات الدقيقة "+(p.exact?"✓":"تحتاج إذن"),
+   "شاشة الأذان "+(p.fullScreenPermission?"✓":"تحتاج إذن")
   ];
-  text("alarmPermissionSummary",parts.join(" • ")+(!p.fullScreenEnabled?" • شاشة الأذان التلقائية معطلة":""));
+  text("alarmPermissionSummary",parts.join(" • "));
+  const problems=[];
+  if(!p.notifications)problems.push("إشعارات التطبيق غير مسموحة أو محظورة من إعدادات الهاتف.");
+  if(!p.exact)problems.push("المنبهات الدقيقة غير مسموحة؛ قد تتأخر مواقيت الأذان.");
+  if(!p.fullScreenPermission&&p.fullScreenEnabled)problems.push("شاشة الأذان الكاملة غير مسموحة؛ سيظهر إشعار بدل الشاشة.");
+  if(!p.fullScreenEnabled)problems.push("ظهور شاشة الأذان على القفل مُعطّل من التطبيق.");
+  if(p.adhanChannel===false)problems.push("قناة إشعار الأذان مغلقة من أندرويد.");
+  if(p.earlyChannel===false)problems.push("قناة التذكير قبل الصلاة مغلقة.");
+  if(p.dailyChannel===false)problems.push("قناة الذكر اليومي مغلقة.");
+  if(p.scheduleConfigured===false)problems.push("لم يتم حفظ جدول الصلاة بعد؛ اختر مدينة وحدّث المواقيت بالإنترنت.");
+  if(p.powerSaver===true)problems.push("وضع توفير الطاقة مفعّل وقد يؤخّر بعض التنبيهات.");
+  const box=$("alarmHealthDetails");
+  box.classList.toggle("warn",problems.length>0);
+  box.textContent=problems.length?problems.join(" • "):
+   "✓ الصلاحيات الأساسية تسمح بالتنبيهات على هذا الجهاز. اختبر الأذان بعد دقيقة مع قفل الشاشة؛ بعض الشركات تفرض قيودًا إضافية.";
+  if(p.batteryUnrestricted===false&&p.powerSaver===true)
+   box.textContent+=" راجع إعدادات بطارية التطبيق إذا ظهر تأخير.";
  }catch(e){}
 };
 window.onNativePrayerCompletion=function(info){
@@ -388,7 +404,7 @@ function timeText(v){const x=/^(\d+):(\d+)/.exec(v||"");return x?pad(+x[1])+":"+
 function atLocal(t,addDays){const m=/^(\d+):(\d+)/.exec(t||"");if(!m)return null;const d=new Date();d.setHours(+m[1],+m[2],0,0);if(addDays)d.setDate(d.getDate()+addDays);return d}
 function view(name){if(mushafImmersive&&name!=="quran")setMushafFullscreen(false);
  if(S.mode==="tafsirBook"&&name!=="tafsirBook")window.RihlatTafsirBook?.onLeave();
- S.mode=name;document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.dataset.view===name));document.querySelectorAll("nav button").forEach(el=>el.classList.toggle("active",el.dataset.go===name));window.scrollTo(0,0);if(name==="quran"&&!$("quranContent").dataset.loaded)loadPage(V3.page);if(name==="reciters"&&!recitersFetchAttempted)loadReciters();if(name==="qibla"){drawCompass();if(native())callNative("setCompassEnabled",true)}else if(native())callNative("setCompassEnabled",false);if(name==="prayers"){renderPrayers();renderModes()}if(name==="adhkar")renderAdhkar();if(name==="khatma")renderKhatma();if(name==="quranSearch")renderStudySearch(false);
+ S.mode=name;document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.dataset.view===name));document.querySelectorAll("nav button").forEach(el=>el.classList.toggle("active",el.dataset.go===name));window.scrollTo(0,0);if(name==="quran"&&!$("quranContent").dataset.loaded)loadPage(V3.page);if(name==="reciters"&&!recitersFetchAttempted)loadReciters();if(name==="qibla"){drawCompass();if(native())callNative("setCompassEnabled",true)}else if(native())callNative("setCompassEnabled",false);if(name==="prayers"){renderPrayers();renderModes();readNativeAlarmPermissions()}if(name==="adhkar")renderAdhkar();if(name==="khatma")renderKhatma();if(name==="quranSearch")renderStudySearch(false);
  if(name==="tafsirBook")window.RihlatTafsirBook?.enter();}
 function setSuras(){juzPages.forEach((v,i)=>{const opt=document.createElement("option");opt.value=i+1;opt.textContent="الجزء "+(i+1);$("juzSelect").appendChild(opt)});["surahSelect","audioSurah"].forEach(id=>{const select=$(id);select.textContent="";S.surahs.forEach(s=>{let option=document.createElement("option");option.value=s.id;option.textContent=s.name;select.appendChild(option)})});$("surahSelect").value=S.suraId;$("audioSurah").value=S.suraId}
 function headingSura(id){return S.surahs[id-1]?.name||"سورة"}
@@ -414,7 +430,8 @@ async function fetchJson(url){
  try{const r=await fetch(url,{signal:controller.signal,cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}
  finally{clearTimeout(timer)}
 }
-function sendSchedule(){if(!S.prayers)return;const modes={};names.forEach((n,i)=>modes[keys[i]]=$("mode"+keys[i])?.value||"adhan");const payload={date:dateKey(),lat:S.lat,lon:S.lon,method:S.method,city:S.city,timezone:cachedPrayerTimezone,calendar:cachedPrayerCalendar,enabled:$("alertsEnabled").checked,prePrayerEnabled:$("prePrayerAlerts").checked,dailyDhikrEnabled:$("dailyAdhkarAlerts").checked,modes,times:S.prayers,tomorrow:S.tomorrow||S.prayers,done:getDone(),adhanSource:$("adhanSource").value};callNative("schedulePrayerAlarms",JSON.stringify(payload));}
+function sendSchedule(){if(!S.prayers)return;const modes={};names.forEach((n,i)=>modes[keys[i]]=$("mode"+keys[i])?.value||"adhan");const payload={date:dateKey(),lat:S.lat,lon:S.lon,method:S.method,city:S.city,timezone:cachedPrayerTimezone,calendar:cachedPrayerCalendar,enabled:$("alertsEnabled").checked,prePrayerEnabled:$("prePrayerAlerts").checked,dailyDhikrEnabled:$("dailyAdhkarAlerts").checked,modes,times:S.prayers,tomorrow:S.tomorrow||S.prayers,done:getDone(),adhanSource:$("adhanSource").value};callNative("schedulePrayerAlarms",JSON.stringify(payload));
+ if(native())setTimeout(readNativeAlarmPermissions,900);}
 async function fetchTimings(){
  const generation=++prayerFetchGeneration;
  text("nextPrayer","جارٍ التحديث...");
@@ -1073,7 +1090,7 @@ window.onBackupImported=function(raw){
  try{
   const o=JSON.parse(raw);
   if(o.schema!=="rihlat-backup-v3"||typeof o.data!=="object"||Array.isArray(o.data))throw Error("صيغة غير مدعومة");
-  const allowed=["rl_state","rl_bookmark","rl_favoriteAyahs","rl_favoriteReciters","rl_customPhrases","rl_adhkarCounts","rl_activeDhikr","rl_fontScale","rl_enabled","rl_modes","rl_night","rl_readerMode","rl_mushafPage","rl_dailyAdhkarAlerts","rl_prePrayerAlerts","rl_adhanSource","rl_fullScreenAdhan","rl_khatmaPlan","rl_lastReading","rl_lastListening"];
+  const allowed=["rl_state","rl_bookmark","rl_favoriteAyahs","rl_favoriteReciters","rl_customPhrases","rl_adhkarCounts","rl_activeDhikr","rl_fontScale","rl_enabled","rl_modes","rl_night","rl_readerMode","rl_mushafPage","rl_dailyAdhkarAlerts","rl_prePrayerAlerts","rl_adhanSource","rl_fullScreenAdhan","rl_khatmaPlan","rl_lastReading","rl_lastListening","rl_tafsirBookPlace"];
   allowed.forEach(k=>{if(Object.prototype.hasOwnProperty.call(o.data,k)&&typeof o.data[k]==="string"&&o.data[k].length<500000){JSON.parse(o.data[k]);localStorage.setItem(k,o.data[k])}});
   alert("تم استيراد البيانات، سيُعاد فتح الواجهة الآن.");location.reload();
  }catch(e){toast("ملف النسخة الاحتياطية غير صالح")}
@@ -1153,6 +1170,7 @@ case"fullScreenPermission":if(!callNative("requestFullScreenAdhanPermission"))to
 case"previewAdhanScreen":if(!callNative("previewAdhanScreen"))toast("المعاينة متاحة داخل تطبيق أندرويد");break;
 case"testAdhanInMinute":if(!callNative("scheduleAdhanTestInMinute"))toast("اختبار الأذان متاح داخل تطبيق أندرويد");break;
 case"refreshAlarmPermission":readNativeAlarmPermissions();break;
+case"openBatterySettings":if(!callNative("openBatterySettings"))toast("افتح إعدادات البطارية في الهاتف");break;
 case"testAdhan":if(!callNative("testAdhan"))toast("تجربة الأذان متاحة في تطبيق أندرويد");break;
 case"testTone":if(!callNative("testTone"))toast("نغمة الاختبار متاحة في تطبيق أندرويد");break;
 }}
