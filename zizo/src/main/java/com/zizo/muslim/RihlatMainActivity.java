@@ -227,12 +227,28 @@ public class RihlatMainActivity extends Activity {
     private String alarmPermissionsJson(){
         boolean notifications=Build.VERSION.SDK_INT<33||
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED;
+        NotificationManager manager=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        if(manager!=null)notifications=notifications&&manager.areNotificationsEnabled();
         JSONObject payload=new JSONObject();
         try{
             payload.put("notifications",notifications);
             payload.put("exact",PrayerScheduler.hasExactPermission(this));
             payload.put("fullScreenPermission",AdhanAlertManager.permissionGranted(this));
             payload.put("fullScreenEnabled",AdhanAlertManager.wantsFullScreen(this));
+            if(Build.VERSION.SDK_INT>=26&&manager!=null){
+                NotificationChannel adhan=manager.getNotificationChannel(AdhanAlertManager.CHANNEL);
+                NotificationChannel early=manager.getNotificationChannel(PrayerScheduler.CH_PRE);
+                NotificationChannel daily=manager.getNotificationChannel(PrayerScheduler.CH_DHIKR);
+                payload.put("adhanChannel",adhan==null||adhan.getImportance()!=NotificationManager.IMPORTANCE_NONE);
+                payload.put("earlyChannel",early==null||early.getImportance()!=NotificationManager.IMPORTANCE_NONE);
+                payload.put("dailyChannel",daily==null||daily.getImportance()!=NotificationManager.IMPORTANCE_NONE);
+            }
+            android.os.PowerManager power=(android.os.PowerManager)getSystemService(POWER_SERVICE);
+            if(power!=null){
+                payload.put("powerSaver",power.isPowerSaveMode());
+                if(Build.VERSION.SDK_INT>=23)
+                    payload.put("batteryUnrestricted",power.isIgnoringBatteryOptimizations(getPackageName()));
+            }
         }catch(Exception ignored){}
         return payload.toString();
     }
@@ -354,13 +370,26 @@ public class RihlatMainActivity extends Activity {
             });
         }
         @JavascriptInterface public void playRecitation(String url,String reciter,String surah,boolean repeat){
+            sendRecitation(url,reciter,surah,repeat,0);
+        }
+        @JavascriptInterface public void playRecitationAt(String url,String title,int position,boolean repeat){
+            sendRecitation(url,title,"",repeat,position);
+        }
+        private void sendRecitation(String url,String reciter,String surah,boolean repeat,int pos){
             runOnUiThread(()->{
                 if(!approvedAudio(url)){js("window.onNativeAudio('error')");return;}
                 Intent intent=new Intent(RihlatMainActivity.this,RecitationService.class);
                 intent.setAction(RecitationService.ACTION_PLAY);
                 intent.putExtra("url",url);
-                intent.putExtra("title",reciter+" • "+surah);intent.putExtra("repeat",repeat);
-                try{if(Build.VERSION.SDK_INT>=26)startForegroundService(intent);else startService(intent);}catch(Exception e){js("window.onNativeAudio('error')");}
+                String caption=reciter==null?"القرآن الكريم":reciter;
+                if(surah!=null&&!surah.trim().isEmpty())caption+=" • "+surah;
+                intent.putExtra("title",caption);
+                intent.putExtra("position",Math.max(0,Math.min(pos,21600000)));
+                intent.putExtra("repeat",repeat);
+                try{
+                    if(Build.VERSION.SDK_INT>=26)startForegroundService(intent);
+                    else startService(intent);
+                }catch(Exception e){js("window.onNativeAudio('error')");}
             });
         }
         @JavascriptInterface public void seekRecitation(int milliseconds){
