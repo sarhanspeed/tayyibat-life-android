@@ -94,7 +94,7 @@ for(const label of ["يزيد محمد","حقوق النشر","دليل رحلة
  assert(html.includes(label),"Missing in-app attribution or complete guide topic: "+label);
 }
 for(const marker of ["RihlatTafsirBook.init","RihlatTafsirBook?.enter()",
- "tafsirBook?.onLeave","continueReading","startKhatmaReading",
+ "RihlatTafsirBook?.onLeave","continueReading","startKhatmaReading",
  "saveListening(true)","resumeLastRecitation()","audioPaused&&",
  "playRecitationAt","getAlarmPermissionState","readNativeAlarmPermissions",
  "openBatterySettings","rl_tafsirBookPlace","rl_lastListening"]){
